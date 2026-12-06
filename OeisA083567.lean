@@ -740,7 +740,7 @@ private lemma yq (μ w q : ℕ) (hw : w ≤ μ) (θ : ℝ)
     rw [h0, prod_range_add]
     have h5 : ∏ x ∈ range (d - 2 * m), cos (π * (θ - ((q * 2 ^ w + r : ℕ) : ℝ) *
      (2 : ℝ) ^ (2 * m + x) / (2 : ℝ) ^ (d + w))) ^ 2 ≤ 1 := by
-     refine prod_le_one (fun _ _ => sq_nonneg _) fun x _ => ?_
+     refine prod_le_one₀ (fun _ _ => sq_nonneg _) fun x _ => ?_
      exact cos_sq_le_one _
     have h6 : ∀ k : ℕ, ∏ j ∈ range (2 * k), cos (π * (θ - ((q * 2 ^ w + r : ℕ) : ℝ) *
      (2 : ℝ) ^ j / (2 : ℝ) ^ (d + w))) ^ 2 ≤ rexp (-(4 / 9 : ℝ) * (k : ℝ) * θ ^ 2) := by
@@ -4877,7 +4877,7 @@ private lemma wi {ι : Type*} (S : Finset ι) (a b : ι → ℂ)
   have h0 : a h3 * (∏ i ∈ S, a i) - b h3 * (∏ i ∈ S, b i) =
    (a h3 - b h3) * (∏ i ∈ S, b i) + a h3 * ((∏ i ∈ S, a i) - ∏ i ∈ S, b i) := by ring
   have h4 : ‖∏ i ∈ S, b i‖ ≤ 1 := by
-   rw [norm_prod]; exact prod_le_one (fun _ _ => norm_nonneg _)
+   rw [norm_prod]; exact prod_le_one₀ (fun _ _ => norm_nonneg _)
     fun i hi => hb i (mem_insert_of_mem hi)
   have h5 : ‖a h3‖ ≤ 1 := ha h3 (mem_insert_self h3 S)
   have h1 : ‖(a h3 - b h3) * ∏ i ∈ S, b i‖ ≤ ‖a h3 - b h3‖ := by
