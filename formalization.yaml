@@ -1,0 +1,169 @@
+version: "v0.4"
+
+project:
+  name: oeis-a083567
+  description: >-
+    Lean 4 formalization establishing an unconditional uniform shifted Gaussian
+    local limit theorem for B(k^2) - 2 B(k), where B(k) is the binary sum of
+    digits (Hamming weight) of k, simultaneously proving Giuseppe Melfi's 2004
+    Conjecture 3 at k = 2 that p(n) = |{1 <= k <= n : 2 B(k) = B(k^2)}| ~
+    sqrt(log 2 / (3 pi)) n / sqrt(log n) and disproving Giuseppe Melfi's 2003
+    conjecture on OEIS sequence A083567 that p(n) = c n / log n + o(n / log n)
+    for some c > 0 (since p(n) / (n / log n) -> +infinity): proves a uniform
+    dyadic-prefix exponential-sum bound |S_{m,P}(theta_1, theta_2)| <= C_0 /
+    (1 + m theta_2^2)^2 for all theta_1 in R, theta_2 in [-1/2, 1/2], and
+    P < 2^(m / 100), convergence of all joint empirical moments of (B(k), B(k^2))
+    to independent standard Gaussian moments, the uniform local limit theorem
+    for p_t(n) = |{1 <= k <= n : B(k^2) - 2 B(k) = t}| across all t in Z, exact
+    initial values and global two-sided bounds for all n >= 21, the complete
+    three-regime phase transition for p B(k) = q B(k^2) + t with (p, q) != (0, 0),
+    and O_d((log n)^(-2)) equidistribution of B(k^2) - 2 B(k) modulo every d >= 1.
+  authors:
+    - Shubham Milind Phal
+    - Gemini (Google DeepMind)
+  license: Apache-2.0
+  responsible_maintainers:
+    - Shubham Milind Phal
+
+classification:
+  arxiv:
+    - cs.IT
+    - math.NT
+    - math.PR
+  msc2020:
+    - "11A63"
+    - "11K16"
+    - "11L07"
+    - "60F05"
+    - "94B60"
+
+sources:
+  - type: database
+    title: "Sequence A083567 in the On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - Giuseppe Melfi
+    id: "https://oeis.org/A083567"
+    location: "https://oeis.org/A083567 (Conjecture)"
+    relationship: background
+    note: >-
+      OEIS entry A083567 (June 13, 2003), listing positive integers k with
+      2 B(k) = B(k^2) and conjecturing p(n) = c n / log n + o(n / log n),
+      together with Giuseppe Melfi, On certain positive integer sequences,
+      Riv. Mat. Univ. Parma (7) 3* (2004), 253-260 (arXiv:math/0404555,
+      Section 5, Conjecture 3, p. 6), conjecturing p(n) = sqrt(log 2 / (3 pi))
+      n / sqrt(log n) + o(n / sqrt(log n)).
+    author_endorsement: not-contacted
+  - type: original-proof
+    title: "Uniform local limit law, Melfi's conjecture on balanced binary digit doubling under squaring, and refutation of the logarithmic density conjecture for sequence A083567"
+    authors:
+      - Shubham Milind Phal
+      - Gemini (Google DeepMind)
+    location: "paper/oeis_a083567.pdf"
+    relationship: other
+    note: >-
+      Companion exposition bundled at paper/oeis_a083567.tex and
+      paper/oeis_a083567.pdf with line-anchored correspondence to
+      OeisA083567.lean.
+    license: Apache-2.0
+    author_endorsement: participated
+
+status:
+  scope: complete
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - Gemini
+      framework: Google DeepMind multi-agent proving harness
+      tool_setup: >-
+        Gemini multi-agent system performing proof construction, Lean 4
+        formalization against Mathlib, kernel and axiom verification,
+        comparator checking, and AMS paper preparation.
+
+fidelity:
+  divergences: ""
+
+review:
+  status: self-assessed
+  reviewers:
+    - Shubham Milind Phal
+  notes: >-
+    Verified with zero sorry declarations, strict Mathlib standard linter
+    cleanliness, standard Lean axioms only (propext, Classical.choice,
+    Quot.sound), and independent comparator verification of all 8 exported
+    theorems against Challenge.lean.
+
+alignment:
+  namespace: OeisA083567
+  entrypoints:
+    - OeisA083567.lean
+    - Challenge.lean
+    - Solution.lean
+  definitions:
+    - lean: OeisA083567.popcount
+      source: "paper/oeis_a083567.pdf (Section 1.1, eq. (1.1))"
+      note: "OeisA083567.lean:L33. Binary sum of digits (Hamming weight) B(k) = (Nat.digits 2 k).sum."
+    - lean: OeisA083567.countFunc
+      source: "paper/oeis_a083567.pdf (Section 1.1, eq. (1.2))"
+      note: "OeisA083567.lean:L37. Counting function p(n) = |{1 <= k <= n : 2 B(k) = B(k^2)}| of OEIS sequence A083567."
+    - lean: OeisA083567.shiftedCountFunc
+      source: "paper/oeis_a083567.pdf (Section 1.2, eq. (1.7))"
+      note: "OeisA083567.lean:L41. Shifted counting function p_t(n) = |{1 <= k <= n : B(k^2) - 2 B(k) = t}| for t in Z."
+    - lean: OeisA083567.linearCountFunc
+      source: "paper/oeis_a083567.pdf (Section 1.2, eq. (1.8))"
+      note: "OeisA083567.lean:L46. General linear counting function N_{p,q,t}(n) = |{1 <= k <= n : p B(k) = q B(k^2) + t}|."
+    - lean: OeisA083567.modCountFunc
+      source: "paper/oeis_a083567.pdf (Section 1.2, eq. (1.9))"
+      note: "OeisA083567.lean:L51. Residue-class counting function M_{d,a}(n) = |{1 <= k <= n : B(k^2) - 2 B(k) = a (mod d)}|."
+    - lean: OeisA083567.melfiConst
+      source: "paper/oeis_a083567.pdf (Section 1.1, eq. (1.6))"
+      note: "OeisA083567.lean:L57. Melfi asymptotic constant G_2 = sqrt(log 2 / (3 pi))."
+    - lean: OeisA083567.unitChar
+      source: "paper/oeis_a083567.pdf (Section 1.2)"
+      note: "OeisA083567.lean:L61. Standard additive character e(x) = exp(2 pi i x) on R."
+    - lean: OeisA083567.prefixExpSum
+      source: "paper/oeis_a083567.pdf (Section 1.2, eq. (1.10))"
+      note: "OeisA083567.lean:L67. Normalized dyadic-prefix exponential sum S_{m,P}(theta_1, theta_2)."
+    - lean: OeisA083567.stdGaussianMoment
+      source: "paper/oeis_a083567.pdf (Section 1.2)"
+      note: "OeisA083567.lean:L74. Standard Gaussian moment sequence m_r (odd double factorial for even r, 0 for odd r)."
+    - lean: OeisA083567.normJointMoment
+      source: "paper/oeis_a083567.pdf (Section 1.2, eq. (1.11))"
+      note: "OeisA083567.lean:L81. Normalized empirical joint moment mu_{r,s}(n) of (B(k), B(k^2)) over 1 <= k <= n."
+  statements:
+    - lean: OeisA083567.prefixExpSum_uniform_bound
+      source: "paper/oeis_a083567.pdf (Theorem 1.1, eq. (1.12); Section 4)"
+      kind: theorem
+      note: "OeisA083567.lean:L4499. Uniform prefix exponential-sum bound |S_{m,P}(theta_1, theta_2)| <= C_0 / (1 + m theta_2^2)^2 for m >= 1, P < 2^(m / 100), and theta_2 in [-1/2, 1/2]."
+    - lean: OeisA083567.joint_gaussian_moments_tendsto
+      source: "paper/oeis_a083567.pdf (Theorem 1.2, eq. (1.13); Section 5)"
+      kind: theorem
+      note: "OeisA083567.lean:L6554. Convergence of all empirical normalized joint moments mu_{r,s}(n) to independent standard Gaussian moments m_r m_s."
+    - lean: OeisA083567.shiftedCountFunc_uniform_local_limit
+      source: "paper/oeis_a083567.pdf (Theorem 1.3, eq. (1.14); Section 6)"
+      kind: theorem
+      note: "OeisA083567.lean:L7519. Uniform shifted Gaussian local limit theorem sup_{t in Z} |(sqrt(log n) / n) p_t(n) - G_2 exp(-(log 2) t^2 / (3 log n))| -> 0."
+    - lean: OeisA083567.countFunc_asymptotic
+      source: "paper/oeis_a083567.pdf (Theorem 1.4, eq. (1.15); Section 7.1)"
+      kind: theorem
+      note: "OeisA083567.lean:L7798. Exact asymptotic p(n) / (n / sqrt(log n)) -> sqrt(log 2 / (3 pi)), proving Melfi's 2004 Conjecture 3 at k = 2."
+    - lean: OeisA083567.countFunc_initial_and_global_bounds
+      source: "paper/oeis_a083567.pdf (Theorem 1.5, eq. (1.16); Section 7.1)"
+      kind: theorem
+      note: "OeisA083567.lean:L7829. Exact initial threshold p(n) = 0 for n <= 20, p(21) = 1, and global two-sided bounds c_1 n / sqrt(log n) <= p(n) <= c_2 n / sqrt(log n) for all n >= 21."
+    - lean: OeisA083567.countFunc_div_n_div_log_tendsto_atTop_and_disproof
+      source: "paper/oeis_a083567.pdf (Theorem 1.6, eq. (1.17); Section 7.1)"
+      kind: theorem
+      note: "OeisA083567.lean:L7890. Divergence p(n) / (n / log n) -> +infinity and nonexistence of any c in R with p(n) / (n / log n) -> c, disproving the 2003 OEIS A083567 conjecture."
+    - lean: OeisA083567.linearCountFunc_phase_transition
+      source: "paper/oeis_a083567.pdf (Theorem 1.7, eq. (1.18); Section 7.2)"
+      kind: theorem
+      note: "OeisA083567.lean:L8078. Complete three-regime phase transition for N_{p,q,t}(n) across all (p, q) != (0, 0) and t in Z."
+    - lean: OeisA083567.modCountFunc_equidistribution
+      source: "paper/oeis_a083567.pdf (Theorem 1.8, eq. (1.19); Section 7.3)"
+      kind: theorem
+      note: "OeisA083567.lean:L8392. Quantitative residue-class equidistribution |M_{d,a}(n) / n - 1/d| <= C / (log n)^2 for all d >= 1, a in Z, and n >= 2."

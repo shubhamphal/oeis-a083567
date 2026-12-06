@@ -1,0 +1,1328 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\urlstyle{same}
+\DeclareRobustCommand{\leandecl}[1]{\texttt{\frenchspacing #1}}
+\raggedbottom
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+
+\title[Uniform Local Limit Law for Sequence A083567]{Uniform Local Limit Law, Melfi's Conjecture on Balanced Binary Digit Doubling under Squaring, and Refutation of the Logarithmic Density Conjecture for Sequence A083567}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11A63, 11K16; Secondary 11L07, 60F05, 94B60}
+\keywords{Binary sum of digits, Hamming weight, squares, exponential sums, van der Corput differencing, Gaussian moments, local limit theorem, residue-class equi\allowbreak distribution}
+
+\begin{document}
+
+\begin{abstract}
+For each nonnegative integer $k$, let $B(k)$ denote the binary sum of digits (or binary Hamming
+weight) of $k$, and let $p(n) = |\{1 \le k \le n : 2 B(k) = B(k^2)\}|$ denote the counting function
+of the positive integers whose binary digit sum doubles upon squaring. In 2003, Giuseppe Melfi
+introduced this sequence as entry A083567 in the On-Line Encyclopedia of Integer Sequences and
+conjectured that $p(n) = c n / \log n + o(n / \log n)$ for some constant $c > 0$; in 2004, Giuseppe
+Melfi proved $p(n) \gg n^{0.909}$ and formulated the incompatible square-root-logarithmic
+conjecture $p(n) = G_2 n / \sqrt{\log n} + o(n / \sqrt{\log n})$ with
+$G_2 = \sqrt{(\log 2) / (3 \pi)} \approx 0.271192182872$ as the quadratic case of a family of
+simultaneous binary expansion conjectures. This paper establishes an unconditional, self-contained
+uniform shifted Gaussian local limit theorem for the difference $B(k^2) - 2 B(k)$, resolving both
+conjectures simultaneously: the 2004 asymptotic $p(n) \sim G_2 n / \sqrt{\log n}$ holds, whereas
+the ratio $p(n) / (n / \log n)$ diverges to $+\infty$, so that $p(n) / (n / \log n)$ fails to
+converge to any real limit $c$ and the 2003 conjecture is false.
+
+The argument rests on two analytic ingredients valid on dyadic prefix blocks
+$\{P 2^m + k : 0 \le k < 2^m\}$, with $e(x) = \exp(2 \pi i x)$. First, a uniform prefix exponential
+sum estimate gives $|2^{-m} \sum_{k = 0}^{2^m - 1} e(\theta_1 B(P 2^m + k) + \theta_2 B((P 2^m +
+k)^2))| \le C_0 / (1 + m \theta_2^2)^2$
+for an explicit absolute constant $C_0 > 0$, all $m \ge 1$, all $P < 2^{\lfloor m / 100 \rfloor}$,
+all $\theta_1 \in \mathbb{R}$, and all $\theta_2 \in [-1 / 2, 1 / 2]$, proved by double binary-block
+van der Corput differencing, periodic Fej\'er smoothing, an odd-dyadic Weyl dichotomy, and
+short-interval Parseval contraction. Second, odd-harmonic Fourier expansion of centered binary
+digits and a Wick pairing recursion show that the normalized pair
+$((B(k) - (\log_2 n) / 2) / (\sqrt{\log_2 n} / 2), (B(k^2) - \log_2 n) / (\sqrt{\log_2 n} /
+\sqrt{2}))$
+converges in all joint moments over $1 \le k \le n$ to a pair of independent standard Gaussian
+random variables, demonstrating asymptotic covariance decoupling between $B(k)$ and $B(k^2)$.
+Combining these inputs via Fourier inversion and a three-tier binary prefix decomposition yields the
+uniform local limit law
+$\sup_{t \in \mathbb{Z}} |(\sqrt{\log n} / n) p_t(n) - G_2 \exp(-(\log 2) t^2 / (3 \log n))| \to 0$
+as $n \to \infty$, where $p_t(n) = |\{1 \le k \le n : B(k^2) - 2 B(k) = t\}|$. Further consequences
+include the initial values $p(n) = 0$ for $n \le 20$ and $p(21) = 1$, global two-sided bounds of
+order $n / \sqrt{\log n}$ for all $n \ge 21$, a complete three-regime phase transition for the
+general linear relation $p B(k) = q B(k^2) + t$ with $(p, q) \ne (0, 0)$ (exhibiting decay
+$o(n / (\log n)^R)$ for every $R \ge 0$ whenever $p \ne 2 q$), and quantitative residue-class
+equidistribution $|\{1 \le k \le n : B(k^2) - 2 B(k) \equiv a \pmod{d}\}| / n = 1 / d + O_d((\log
+n)^{-2})$
+for every modulus $d \ge 1$ and every residue $a \in \mathbb{Z}$.
+All definitions and proofs are formalized and mechanically verified in Lean from the standard
+foundational axioms alone.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and Problem History}\label{subsec:history}
+
+For every nonnegative integer $k$ with binary expansion $k = \sum_{j \ge 0} b_j(k) 2^j$, where $b_j(k) = \lfloor k / 2^j \rfloor \bmod 2 \in \{0, 1\}$, write
+\begin{equation}\label{eq:1}
+B(k) = \sum_{j \ge 0} b_j(k)
+\end{equation}
+for the binary sum of digits (equivalently, the binary Hamming weight) of $k$. A nonnegative integer $k < 2^m$ has $m$ binary coordinates while its square $k^2 < 2^{2 m}$ has $2 m$ binary coordinates; for a uniformly chosen $k \in \{1, \dots, n\}$ with $L = \log_2 n = (\log n) / (\log 2)$, the typical weight of $k$ is $L / 2$ and the typical weight of $k^2$ is $L$, so the linear balance $2 B(k) = B(k^2)$ singles out those positive integers whose digit sum doubles identically under the nonlinear squaring map $k \mapsto k^2$. Define the associated counting function
+\begin{equation}\label{eq:2}
+p(n) = |\{k \in \{1, \dots, n\} : 2 B(k) = B(k^2)\}|.
+\end{equation}
+The sequence of positive integers $k$ satisfying $2 B(k) = B(k^2)$ begins
+\begin{equation}\label{eq:3}
+\begin{gathered}
+21, 37, 42, 45, 53, 69, 73, 74, 81, 83, 84, 90, \\
+106, 133, 137, 138, 141, 146, 148, 155, \dots
+\end{gathered}
+\end{equation}
+with $21 = (10101)_2$ and $21^2 = 441 = (110111001)_2$ satisfying $2 B(21) = 6 = B(441)$. This sequence was introduced on June 13, 2003 by Giuseppe Melfi as sequence A083567 in the On-Line Encyclopedia of Integer Sequences~\cite{Melfi2003} (with a comment note by Franklin T. Adams-Watters dated August 23, 2012 and an extended table of the first $10000$ terms computed by Robert Israel). In the entry A083567~\cite{Melfi2003}, Giuseppe Melfi proposed the asymptotic relation
+\begin{equation}\label{eq:4}
+p(n) = c \frac{n}{\log n} + o\left(\frac{n}{\log n}\right)
+\end{equation}
+for a positive constant $c > 0$. Here and throughout the paper, $\log$ denotes the natural logarithm.
+
+In a companion article~\cite[Section~5, pp.~5--6]{Melfi2004}, Giuseppe Melfi introduced $(k, \ell, m)$-numbers~\cite[Definition~1, p.~5]{Melfi2004} as the positive integers $r$ satisfying $B(r^k) = (\ell / m) B(r)$ (up to the indexing convention of~\cite{Melfi2004}, in which $(2, 1, 2)$-numbers satisfy $B(r^2) = B(r)$ and $(2, 2, 2)$-numbers satisfy $B(r^2) = 2 B(r)$). For $(2, 1, 2)$-numbers (sequence A077436), Giuseppe Melfi proved $p_{(2, 1, 2)}(n) \gg n^{0.025}$~\cite[Theorem~3, p.~6]{Melfi2004} (subsequently refined in~\cite{Melfi2005} and by Hare, Laishram, and Stoll~\cite{HareLaishramStoll2011b}) and conjectured $p_{(2, 1, 2)}(n) = n^{\alpha + o(1)}$ with $\alpha = (\log 1.6875) / (\log 2)$~\cite[Conjecture~2, p.~6]{Melfi2004}. For $(2, 2, 2)$-numbers, namely sequence A083567, Giuseppe Melfi constructed concatenations of balanced binary blocks to obtain the power-law lower bound $p(n) = p_{(2, 2, 2)}(n) \gg n^{0.909}$~\cite[Theorem~4, p.~6]{Melfi2004}, and formulated a general asymptotic prediction for $B(r^k) = k B(r)$~\cite[Conjecture~3, p.~6]{Melfi2004}:
+\begin{equation}\label{eq:5}
+p_{(2, k, k)}(n) = G_k \frac{n}{\sqrt{\log n}} + o\left(\frac{n}{\sqrt{\log n}}\right), \qquad
+G_k = \sqrt{\frac{2 \log 2}{\pi (k^2 + k)}}.
+\end{equation}
+At $k = 2$, formula~\eqref{eq:5} predicts $p(n) = G_2 n / \sqrt{\log n} + o(n / \sqrt{\log n})$ with
+\begin{equation}\label{eq:6}
+G_2 = \sqrt{\frac{\log 2}{3 \pi}} = 0.271192182872\dots,
+\end{equation}
+which disagrees with~\eqref{eq:4} by a factor of $\sqrt{\log n}$. The discrepancy arises heuristically because the two conditions $B(k) = r$ and $B(k^2) = 2 r$ each hold with probability of order $(\log n)^{-1/2}$ near $r \approx (\log_2 n) / 2$, so fixing a single target weight $r$ contributes order $n / \log n$, whereas summing over the $O(\sqrt{\log n})$ admissible values of $r$ within the central fluctuation window multiplies the density by $\sqrt{\log n}$ and produces the constant $G_2$ determined by the combined variance $2^2 (1 / 4) + 1 / 2 = 3 / 2$ per binary digit of $k$.
+
+Turning this heuristic into an unconditional proof requires pointwise control of the joint distribution of $(B(k), B(k^2))$ down to single integer values of $B(k^2) - 2 B(k)$, and both \eqref{eq:4} and the $k = 2$ case of~\eqref{eq:5} have remained open since 2003 and 2004. The surrounding literature on digital expansions of polynomial values establishes several related but distinct results. Gelfond~\cite{Gelfond1968} initiated the analytic study of digit sums in arithmetic progressions and posed the classical problems on the sum of digits of primes and of polynomial sequences. Stolarsky~\cite{Stolarsky1978} studied extremal ratios $B(k^h) / B(k)$, a line continued by Hare, Laishram, and Stoll~\cite{HareLaishramStoll2011a,HareLaishramStoll2011b}, Madritsch and Stoll~\cite{MadritschStoll2014}, and Aloui, Jamet, Kaneko, Kopecki, Popoli, and Stoll~\cite{Aloui2023}, who examined small and extremal values of $B(k^2) - B(k)$, the structure of $B(k^2) = B(k)$, and topological density properties of digit-sum ratios, without establishing a pointwise asymptotic for $B(k^2) = 2 B(k)$. On the distributional side, Bassily and K\'atai~\cite{BassilyKatai1995} proved the central limit theorem for $q$-additive functions on polynomial sequences, which controls coarse intervals of width $\asymp \sqrt{\log n}$ rather than individual lattice values. Drmota and Rivat~\cite{DrmotaRivat2005} analyzed truncated lower and upper digital blocks of $B(k^2)$, while Mauduit and Rivat~\cite{MauduitRivat2009} resolved Gelfond's residue-class problem for the single sequence $q$-ary sum of digits of squares via van der Corput differencing and Fourier analysis of carry-truncated squares; Drmota, Mauduit, and Rivat~\cite{DrmotaMauduitRivat2009} established the corresponding local limit theorem along primes and later proved normality of automatic sequences along squares~\cite{DrmotaMauduitRivat2019}. In the multi-base setting, Drmota and Spiegelhofer~\cite{DrmotaSpiegelhofer2025} recently established a joint local limit theorem for binary and ternary digit sums $(s_2(k), s_3(k))$. None of these works treats the coupled exponential sum in $(\theta_1 B(k), \theta_2 B(k^2))$ uniformly over arbitrary $\theta_1 \in \mathbb{R}$ together with the exact joint variance structure of $(B(k), B(k^2))$ needed for a pointwise local limit law of $B(k^2) - 2 B(k)$.
+
+\subsection{Statement of Main Results}\label{subsec:results}
+
+To state the results in complete generality, introduce for $t \in \mathbb{Z}$, $p, q \in \mathbb{Z}$, $d \in \mathbb{N}$ with $d \ge 1$, $a \in \mathbb{Z}$, and $n \in \mathbb{N}$ the counting functions
+\begin{equation}\label{eq:7}
+p_t(n) = |\{k \in \{1, \dots, n\} : B(k^2) - 2 B(k) = t\}|,
+\end{equation}
+\begin{equation}\label{eq:8}
+N_{p, q, t}(n) = |\{k \in \{1, \dots, n\} : p B(k) = q B(k^2) + t\}|,
+\end{equation}
+\begin{equation}\label{eq:9}
+M_{d, a}(n) = |\{k \in \{1, \dots, n\} : B(k^2) - 2 B(k) \equiv a \pmod{d}\}|.
+\end{equation}
+Note that $p_0(n) = p(n)$ and $N_{2, 1, 0}(n) = p(n)$. Let $e(x) = \exp(2 \pi i x)$ for $x \in \mathbb{R}$. For integers $m \ge 0$, $P \ge 0$, and real frequencies $\theta_1, \theta_2$, define the normalized prefix exponential sum
+\begin{equation}\label{eq:10}
+S_{m, P}(\theta_1, \theta_2) = \frac{1}{2^m} \sum_{k = 0}^{2^m - 1}
+e\bigl(\theta_1 B(P 2^m + k) + \theta_2 B((P 2^m + k)^2)\bigr).
+\end{equation}
+Define the standard Gaussian moment sequence $\mathfrak{m}_r \in \mathbb{N}$ recursively by $\mathfrak{m}_0 = 1$, $\mathfrak{m}_1 = 0$, and $\mathfrak{m}_{r + 2} = (r + 1) \mathfrak{m}_r$, so that $\mathfrak{m}_{2 \ell} = (2 \ell - 1)(2 \ell - 3) \dots 3 \cdot 1 = (2 \ell)! / (2^\ell \ell!)$ and $\mathfrak{m}_{2 \ell + 1} = 0$ for all $\ell \ge 0$. (To avoid ambiguity with iterated factorial notation, $\mathfrak{m}_{2 \ell}$ is used throughout for the double factorial of odd integers.) For $r, s \in \mathbb{N}$ and $n \ge 1$, with $L(n) = (\log n) / (\log 2)$, define the normalized empirical joint moment
+\begin{equation}\label{eq:11}
+\mu_{r, s}(n) = \frac{1}{n} \sum_{k = 1}^n
+\left(\frac{B(k) - L(n) / 2}{\sqrt{L(n)} / 2}\right)^r
+\left(\frac{B(k^2) - L(n)}{\sqrt{L(n)} / \sqrt{2}}\right)^s,
+\end{equation}
+with the convention $\mu_{r, s}(0) = 0$ (and at $n = 1$, where $L(1) = 0$, division by zero is assigned the value $0$, which plays no role as $n \to \infty$).
+
+The first main theorem supplies an inverse-biquadratic decay bound for $S_{m, P}(\theta_1, \theta_2)$ in the central scaling parameter $m \theta_2^2$, completely uniform over all $\theta_1 \in \mathbb{R}$, all $\theta_2 \in [-1 / 2, 1 / 2]$, and all exponentially growing prefixes $P < 2^{\lfloor m / 100 \rfloor}$.
+
+\begin{theorem}[Uniform prefix exponential-sum bound]\label{thm:1.1}
+There exists an explicit absolute constant $C_0 > 0$ such that for every integer $m \ge 1$, every integer $0 \le P < 2^{\lfloor m / 100 \rfloor}$, every $\theta_1 \in \mathbb{R}$, and every $\theta_2 \in [-1 / 2, 1 / 2]$,
+\begin{equation}\label{eq:12}
+|S_{m, P}(\theta_1, \theta_2)| \le \frac{C_0}{(1 + m \theta_2^2)^2}.
+\end{equation}
+In particular, \eqref{eq:12} holds with $C_0 = 2^8 (2^{50} + 2^{35} \cdot 7^4 \cdot 9^5 \cdot 9! \cdot (225 / 4)^9)$.
+\end{theorem}
+
+Because $|S_{m, P}(\theta_1, \theta_2)|$ is bounded in~\eqref{eq:12} independently of $\theta_1$, the estimate applies equally to the diagonal slice $(\theta_1, \theta_2) = (-2 \theta, \theta)$ encoding $B(k^2) - 2 B(k)$ and guarantees uniform $L^1$ integrability in the rescaled variable $u = \sqrt{m} \theta$ across the entire torus $[-1 / 2, 1 / 2]$, since $(1 + u^2)^{-2} \le u^{-4} \le u^{-2}$ for $|u| \ge 1$. Moreover, the decay holds down to arbitrarily small nonzero values of $|\theta_2|$ as soon as $m \theta_2^2$ is large, bridging the central Fourier zone $|\theta_2| \le A / \sqrt{m}$ and the outer zone $|\theta_2| \gg 1$ with a single inequality.
+
+The second main theorem determines the joint asymptotic Gaussian distribution of $(B(k), B(k^2))$ through convergence of all mixed moments.
+
+\begin{theorem}[Joint Gaussian moments and asymptotic covariance decoupling]\label{thm:1.2}
+For all nonnegative integers $r$ and $s$,
+\begin{equation}\label{eq:13}
+\lim_{n \to \infty} \mu_{r, s}(n) = \mathfrak{m}_r \mathfrak{m}_s.
+\end{equation}
+In particular, as $n \to \infty$, the normalized fluctuations of $B(k)$ (with variance $(\log_2 n) / 4$) and of $B(k^2)$ (with variance $(\log_2 n) / 2$) have asymptotic cross-covariance $\mu_{1, 1}(n) \to 0$, and the linear combination $B(k^2) - 2 B(k)$ has asymptotic variance $(1 / 2 + 4 \cdot 1 / 4) \log_2 n = (3 / 2) \log_2 n$.
+\end{theorem}
+
+Combining Theorem~\ref{thm:1.1} (outer and intermediate Fourier frequencies) with Theorem~\ref{thm:1.2} and its prefix-block refinement (central Fourier frequencies $|\theta| \le A / \sqrt{m}$) yields a local limit theorem for $p_t(n)$ that holds uniformly over every integer shift $t \in \mathbb{Z}$.
+
+\begin{theorem}[Uniform shifted Gaussian local limit theorem]\label{thm:1.3}
+Recall $G_2 = \sqrt{(\log 2) / (3 \pi)}$. For every $\varepsilon > 0$, there exists $N_0 \in \mathbb{N}$ such that for all integers $n \ge N_0$ and all integers $t \in \mathbb{Z}$,
+\begin{equation}\label{eq:14}
+\left|\frac{\sqrt{\log n}}{n} p_t(n) -
+G_2 \exp\left(-\frac{(\log 2) t^2}{3 \log n}\right)\right| < \varepsilon.
+\end{equation}
+Equivalently, $\sup_{t \in \mathbb{Z}} |(\sqrt{\log n} / n) p_t(n) - G_2 \exp(-t^2 / (3 \log_2 n))| \to 0$ as $n \to \infty$, so that $p_t(n) = (G_2 + o(1)) n / \sqrt{\log n}$ for every fixed $t \in \mathbb{Z}$ and also uniformly across Gaussian-scale shifts $|t| \asymp \sqrt{\log n}$.
+\end{theorem}
+
+Specializing Theorem~\ref{thm:1.3} to $t = 0$ immediately resolves Giuseppe Melfi's 2004 conjecture~\cite[Conjecture~3, p.~6]{Melfi2004} in the case $k = 2$, yields sharp global two-sided bounds starting from the very first term $n = 21$, and disproves the 2003 conjecture \eqref{eq:4} in sequence A083567~\cite{Melfi2003}.
+
+\begin{theorem}[Resolution of Melfi's Conjecture 3 at $k = 2$]\label{thm:1.4}
+As $n \to \infty$,
+\begin{equation}\label{eq:15}
+\lim_{n \to \infty} \frac{p(n)}{n / \sqrt{\log n}} = G_2 = \sqrt{\frac{\log 2}{3 \pi}}.
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Exact initial threshold and global two-sided bounds]\label{thm:1.5}
+One has $p(n) = 0$ for every integer $0 \le n \le 20$, $p(21) = 1$, and there exist real constants $0 < c_1 \le c_2$ such that for every integer $n \ge 21$,
+\begin{equation}\label{eq:16}
+c_1 \frac{n}{\sqrt{\log n}} \le p(n) \le c_2 \frac{n}{\sqrt{\log n}}.
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Divergence at the $n / \log n$ scale and disproof of the A083567 conjecture]\label{thm:1.6}
+As $n \to \infty$,
+\begin{equation}\label{eq:17}
+\lim_{n \to \infty} \frac{p(n)}{n / \log n} = +\infty.
+\end{equation}
+Consequently, there does not exist any real number $c \in \mathbb{R}$ (and in particular there does not exist any $c > 0$) such that $p(n) / (n / \log n) \to c$ as $n \to \infty$.
+\end{theorem}
+
+The next theorem classifies the asymptotic behavior of the general inhomogeneous linear digit-sum equation $p B(k) = q B(k^2) + t$ across all pairs $(p, q) \in \mathbb{Z}^2 \setminus \{(0, 0)\}$ and all shifts $t \in \mathbb{Z}$, revealing a sharp phase transition at the critical slope $p = 2 q$.
+
+\begin{theorem}[Three-regime phase transition for linear Hamming-weight relations]\label{thm:1.7}
+Let $p, q, t \in \mathbb{Z}$ with $p \ne 0$ or $q \ne 0$.
+\begin{enumerate}
+\item \textup{(Critical divisible regime.)} If $p = 2 q$ and $q \mid t$, then as $n \to \infty$ one has $N_{p, q, t}(n) / (n / \sqrt{\log n}) \to G_2$.
+\item \textup{(Critical indivisible regime.)} If $p = 2 q$ and $q \nmid t$, then $N_{p, q, t}(n) = 0$ for every $n \in \mathbb{N}$.
+\item \textup{(Off-critical super-polylogarithmic regime.)} If $p \ne 2 q$, then for every integer $R \ge 0$,
+\begin{equation}\label{eq:18}
+\lim_{n \to \infty} \frac{N_{p, q, t}(n)}{n / (\log n)^R} = 0.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+When $p \ne 2 q$, the condition $(p, q) \ne (0, 0)$ is automatic; the regime $p = q = 1, t = 0$ in part 3 includes the sequence A077436 of integers with $B(k) = B(k^2)$, while $(p, q) = (3, 1)$ or $(3, 2)$ captures all rational ratios $p / q \ne 2$, in each case showing rapid decay faster than any negative power of $\log n$ because the expected drift $(p / 2 - q) \log_2 n$ exceeds the $O(\sqrt{\log n})$ Gaussian fluctuation scale.
+
+The final main theorem applies Theorem~\ref{thm:1.1} at rational torus points $j / d \pmod{1}$ ($1 \le j < d$) to establish quantitative equidistribution of $B(k^2) - 2 B(k)$ across all residue classes modulo every positive integer $d$, with an explicit inverse-square-logarithmic error rate.
+
+\begin{theorem}[Quantitative residue-class equidistribution of $B(k^2) - 2 B(k)$]\label{thm:1.8}
+Let $d \in \mathbb{N}$ with $d \ge 1$ and let $a \in \mathbb{Z}$. There exists an explicit constant $C > 0$ (specifically $C = 32 C_0 d^4 + 20400^2 + 24 \cdot 103^2 \cdot 16^4$, where $C_0$ is the constant of Theorem~\ref{thm:1.1}) such that for every integer $n \ge 2$,
+\begin{equation}\label{eq:19}
+\left|\frac{M_{d, a}(n)}{n} - \frac{1}{d}\right| \le \frac{C}{(\log n)^2}.
+\end{equation}
+In particular, $\lim_{n \to \infty} M_{d, a}(n) / n = 1 / d$.
+\end{theorem}
+
+\subsection{Hamming-Weight Coding View and Open Problems}\label{subsec:coding}
+
+From the viewpoint of binary coding theory, identify $\{0, \dots, 2^m - 1\}$ with the Hamming cube $\{0, 1\}^m$ equipped with the Hamming weight $w_H(x) = B(x)$, and regard integer squaring as the injective nonlinear encoding $\Sigma_m : \{0, 1\}^m \to \{0, 1\}^{2 m}$ sending $k$ to the $2 m$-bit binary representation of $k^2$. Whereas a linear rate-$1 / 2$ repetition code doubles every weight deterministically via $w_H(x, x) = 2 w_H(x)$, carry propagation in binary multiplication disperses the output weight $w_H(\Sigma_m(k))$ around $m$. Theorems~\ref{thm:1.2}, \ref{thm:1.3}, and~\ref{thm:1.8} quantify this dispersion at three levels:
+
+\begin{enumerate}
+\item Over the uniform ensemble on $\{0, 1\}^m$, the output weight $w_H(\Sigma_m(k))$ has asymptotic mean $m$ and variance $m / 2$ and is asymptotically uncorrelated in all polynomial moments with the input weight $w_H(k)$ (which has mean $m / 2$ and variance $m / 4$).
+\item Define the nonlinear weight-doubling code $\mathcal{C}_{m, t} = \{k \in \{0, 1\}^m : w_H(\Sigma_m(k)) = 2 w_H(k) + t\}$. Its cardinality is $|\mathcal{C}_{m, t}| = (1 / \sqrt{3 \pi} + o(1))\, 2^m m^{-1/2} \exp(-t^2 / (3 m))$ uniformly across $t \in \mathbb{Z}$, giving asymptotic binary rate $(\log_2 |\mathcal{C}_{m, 0}|) / m = 1 - (\log_2 m) / (2 m) - O(1 / m)$; this matches the first-order redundancy of a single constant-weight slice of $\{0, 1\}^m$, with effective variance multiplier $3$ in place of $1 / 2$.
+\item Partitioning $\{0, 1\}^m$ into the $d$ modular weight-deficit cosets $\{k \in \{0, 1\}^m : w_H(\Sigma_m(k)) - 2 w_H(k) \equiv a \pmod{d}\}$ yields an asymptotically balanced partition with per-coset fractional discrepancy bounded by $C_0 d^4 m^{-2}$ (and the same $O_d((\log n)^{-2})$ balance persists on every initial segment $\{1, \dots, n\}$).
+\end{enumerate}
+Two related conjectures of Giuseppe Melfi in~\cite[Section~5, p.~6]{Melfi2004} lie outside the scope of the present theorems and remain open. First,~\cite[Conjecture~2, p.~6]{Melfi2004} asks whether the large-deviation count $N_{1, 1, 0}(n) = |\{1 \le k \le n : B(k) = B(k^2)\}|$ (sequence A077436) satisfies $N_{1, 1, 0}(n) = n^{\alpha + o(1)}$ with $\alpha = (\log 1.6875) / (\log 2) \approx 0.754888$; Theorem~\ref{thm:1.7}(3) yields $N_{1, 1, 0}(n) = o(n / (\log n)^R)$ for every $R \ge 0$, which is consistent with but does not determine a strict power-saving exponent $\alpha < 1$. Second, for higher powers $k \ge 3$,~\cite[Conjecture~3, p.~6]{Melfi2004} predicts \eqref{eq:5} with $G_k = \sqrt{2 \log 2 / (\pi (k^2 + k))}$ for the count of $1 \le r \le n$ satisfying $B(r^k) = k B(r)$; extending the double van der Corput reduction of Section~\ref{sec:vdc} from degree $2$ to degree $k \ge 3$ requires $(k - 1)$-st and $k$-th order differencing of $B(r^k)$ and remains open.
+
+\subsection{Architecture of the Proofs}\label{subsec:arch}
+
+All proofs in Sections~\ref{sec:prelim}--\ref{sec:conseq} are entirely self-contained and use no unproved results on digital functions from the literature; the sole analytic prerequisite beyond elementary calculus and finite Fourier analysis is the one-dimensional Gaussian Fourier integral
+\[
+\int_{\mathbb{R}} \exp(-c u^2 + b u)\,du = \sqrt{\pi / c}\,\exp\bigl(b^2 / (4 c)\bigr) \qquad (c > 0).
+\]
+
+The main structural obstacle in Theorem~\ref{thm:1.1} is the simultaneous presence of $\theta_1 B(P 2^m + k)$ and $\theta_2 B((P 2^m + k)^2)$, together with the nonuniform target $(1 + m \theta_2^2)^{-2}$ down to $m \theta_2^2 \asymp 1$. Both difficulties are resolved as follows:
+
+\begin{itemize}
+\item \emph{Annihilation of $\theta_1 B$ and quadratic linearization by double differencing.} Given $a = m - \lfloor m / 8 \rfloor$ and $r \le \lfloor m / 100 \rfloor$, applying a first van der Corput differencing with scaled step $r_1 2^a$ ($1 \le r_1 < 2^r$) preserves the low $a$ binary digits of both $P 2^m + k$ and $(P 2^m + k)^2$, so $B(P 2^m + k + r_1 2^a) - B(P 2^m + k)$ depends solely on the upper quotient $u = \lfloor k / 2^a \rfloor$ and is independent of $v = k \bmod 2^a$, while $\lfloor (P 2^m + k + r_1 2^a)^2 / 2^a \rfloor$ shifts $\lfloor (P 2^m + k)^2 / 2^a \rfloor$ by the exact integer $2 r_1 (P 2^m + k) + r_1^2 2^a$. Factoring out the $v$-independent $\theta_1$-phase on each block $k = 2^a u + v$ and applying a second van der Corput differencing in $v$ with unit step $r_2$ ($1 \le r_2 < 2^r$) eliminates $\theta_1$ completely and cancels the top digits above bit $b = m + \lfloor m / 100 \rfloor + 3 r$ outside an exceptional set of measure $O(2^{-r})$, localizing all four square-digit factors to the window $[a, b)$ of length $\mu = b - a = \lfloor m / 8 \rfloor + \lfloor m / 100 \rfloor + 3 r$ (Lemmas~\ref{lem:4.1} and~\ref{lem:4.2}).
+\item \emph{Periodic Fej\'er smoothing and four-fold harmonic separation.} Replacing the discontinuous $2^\mu$-periodic step function $y \mapsto e(\theta_2 B(\lfloor y \rfloor \bmod 2^\mu))$ by its Fej\'er convolution at order $2^\mu T$ with $T = 2^{3 r}$ incurs an error $O(2^{-r})$ once low-bit boundary values of $(P 2^m + k)^2 / 2^a$ are excluded by Lemma~\ref{lem:3.2}(1), and expands the four-factor product into harmonics $n_\ell = h_\ell + 2^\mu t_\ell$ with logarithmic $t$-sum weight $(4 + 6 r)^4$ (Lemma~\ref{lem:2.2}).
+\item \emph{Odd-dyadic Weyl dichotomy versus short-interval Parseval contraction.} For each quadruple of harmonics $(n_1, n_2, n_3, n_4)$, the resulting character sum over $k < 2^m$ has quadratic phase $(n_1 - n_2 - n_3 + n_4) k^2 / 2^b$. When $n_1 - n_2 - n_3 + n_4 \ne 0$, the odd-dyadic Weyl bound (Lemma~\ref{lem:3.1}) yields an exponential saving of size $m 2^{2 \mu - \lfloor (m - \lfloor m / 6 \rfloor) / 2 \rfloor}$. When $n_1 - n_2 - n_3 + n_4 = 0$, the quadratic phase vanishes identically; the surviving linear phase forces $2 r_1 (h_1 - h_3) \equiv 0 \pmod{2^\mu}$ (up to a power-saving tail) and confines $n_2 - n_1$ to a short interval of length $2^w$ with $\mu - w \ge (2 / 25) m$, where Cauchy--Schwarz and the short-interval Parseval bound (Lemma~\ref{lem:2.1}) extract the Gaussian decay $\exp(-(4 / 225) m \theta_2^2)$ multiplied by $2^{v_2(r_1) + 1}$. Choosing $r = 9 (\lfloor \log_2 \lceil m \theta_2^2 \rceil \rfloor + 1)$ (which lies below $\lfloor m / 100 \rfloor$ for $m \ge 16384$) balances $2^{-r}$ against $r^5 \exp(-(4 / 225) m \theta_2^2)$ and yields~\eqref{eq:12}.
+\end{itemize}
+To obtain Theorem~\ref{thm:1.2} without any restriction to fixed residue classes, Section~\ref{sec:moments} expands each centered digit $\xi_j(N) = 2 b_j(N) - 1 \in \{-1, +1\}$ in odd dyadic harmonics up to height $2^{2 r + 1}$ with $r \asymp_{p, q} \log m$. For any tuple of bit indices $(i_1, \dots, i_p)$ in $[g, m)$ and $(j_1, \dots, j_q)$ in the split bulk $[g, m - g) \cup [m + g, 2 m - g)$ (where $g \asymp r + K$), even-multiplicity indices collapse via $\xi^2 = 1$; if at least one odd-multiplicity index survives, the highest surviving quadratic index has a strictly odd numerator in its dyadic quadratic phase and is killed by the Weyl bound, while if only linear indices survive they cancel orthogonally. Thus only purely even-multiplicity tuples contribute, and a combinatorial induction identifies their count with $\mathfrak{m}_p m^{p / 2}$ and $\mathfrak{m}_q (2 m)^{q / 2}$ up to relative error $O(g / m)$. Sections~\ref{sec:llt} and~\ref{sec:conseq} then execute the Taylor expansion of the central characteristic function, the rescaled Fourier inversion on prefix blocks, the three-tier assembly across the binary expansion of $n + 1$, and the deductions of Theorems~\ref{thm:1.4}--\ref{thm:1.8}.
+
+\section{Binary Prefix Decomposition, Additive Characters, and Fej\'er Smoothing}\label{sec:prelim}
+
+\subsection{Binary Digits, Carry Localization, and Prefix Blocks}\label{subsec:digits}
+
+For $k, j \in \mathbb{N}$, set $b_j(k) = \lfloor k / 2^j \rfloor \bmod 2 \in \{0, 1\}$. The identity $B(2 k + \varepsilon) = B(k) + \varepsilon$ for $\varepsilon \in \{0, 1\}$ yields the standard split for every $a \in \mathbb{N}$:
+\begin{equation}\label{eq:20}
+B(k) = B(k \bmod 2^a) + B(\lfloor k / 2^a \rfloor), \qquad
+B(k \bmod 2^a) = \sum_{j = 0}^{a - 1} b_j(k).
+\end{equation}
+In particular, $0 \le B(k) \le m$ whenever $k < 2^m$, and for any $a \le b$ the digit sum in the window $[a, b)$ equals $B(\lfloor k / 2^a \rfloor \bmod 2^{b - a})$, yielding the three-part split
+\begin{equation}\label{eq:21}
+B(k) = B(k \bmod 2^a) + B\bigl(\lfloor k / 2^a \rfloor \bmod 2^{b - a}\bigr) +
+B(\lfloor k / 2^b \rfloor).
+\end{equation}
+Moreover, $B$ is subadditive: $B(u + v) \le B(u) + B(v)$ for all $u, v \in \mathbb{N}$, as checked by induction on the binary digits with carry, so $|B(u + v) - B(u)| \le B(v)$ does not hold in general when carries cascade, whereas \eqref{eq:20} implies that if $(u \bmod 2^a) + v < 2^a$ then $\lfloor (u + v) / 2^a \rfloor = \lfloor u / 2^a \rfloor$ and therefore
+\begin{equation}\label{eq:22}
+B(u + v) - B(u) = B\bigl((u \bmod 2^a) + v\bigr) - B(u \bmod 2^a).
+\end{equation}
+Similarly, for any $a \le b$, if two nonnegative integers $U$ and $V$ agree in their quotient above $2^b$ ($\lfloor U / 2^b \rfloor = \lfloor V / 2^b \rfloor$) and differ by at most a controlled low part, then \eqref{eq:21} expresses $B(U) - B(V)$ purely through the localized window $[a, b)$ up to the low digits below $2^a$.
+
+For arbitrary $N \in \mathbb{N}$ and $M \in \mathbb{N}$ with $N < 2^M$, let $\mathcal{B}(M, N) = \{m \in \{0, \dots, M - 1\} : b_m(N) = 1\}$ be the set of active bit positions of $N$, and for each $m \in \mathbb{N}$ define the shifted upper prefix $P(N, m) = 2 \lfloor N / 2^{m + 1} \rfloor$. Whenever $m \in \mathcal{B}(M, N)$, one has $\lfloor N / 2^m \rfloor = P(N, m) + 1$, and the disjoint intervals $\{P(N, m) 2^m + k : 0 \le k < 2^m\}$ partition $\{0, \dots, N - 1\}$. Consequently, for any function $f : \mathbb{N} \to E$ into an abelian group $E$ and any $N < 2^M$,
+\begin{equation}\label{eq:23}
+\sum_{k = 0}^{N - 1} f(k) = \sum_{m \in \mathcal{B}(M, N)} \sum_{k = 0}^{2^m - 1}
+f\bigl(P(N, m) 2^m + k\bigr), \qquad
+\sum_{m \in \mathcal{B}(M, N)} 2^m = N.
+\end{equation}
+Applying \eqref{eq:23} to $N = n + 1$ with $M = \lfloor \log_2(n + 1) \rfloor$ (so $n + 1 < 2^{M + 1}$ and $2^{M - 1} \le n$ for all $n \ge 4$) and subtracting the $k = 0$ term decomposes every sum over $\{1, \dots, n\}$ into prefix blocks of lengths $2^m$ with $0 \le m \le M$ and prefixes satisfying
+\begin{equation}\label{eq:24}
+P(n + 1, m) = 2 \lfloor (n + 1) / 2^{m + 1} \rfloor < 2^{M + 1 - m}.
+\end{equation}
+Specifically, if $m \ge M - K$, then $P(n + 1, m) < 2^{K + 1}$; if $m \ge M - \lfloor M / 102 \rfloor$ and $M \ge 20400$, then $M + 1 - m \le \lfloor M / 102 \rfloor + 1 \le \lfloor m / 100 \rfloor$, so $P(n + 1, m) < 2^{\lfloor m / 100 \rfloor}$ enters the uniformity range of Theorem~\ref{thm:1.1}; and all remaining blocks $m < M - \lfloor M / 102 \rfloor$ have combined cardinality at most $\sum_{m < M - q} 2^m < 2^{M - q} \le 2 n \cdot 2^{-q}$ with $q = \lfloor M / 102 \rfloor$, which is super-polylogarithmically negligible in $n$.
+
+\subsection{Additive Characters, Geometric Sums, and Short-Interval Parseval}\label{subsec:chars}
+
+Recall $e(x) = \exp(2 \pi i x)$, which satisfies $|e(x)| = 1$, $e(x + y) = e(x) e(y)$, $\overline{e(x)} = e(-x)$, and $e(z) = 1$ for every $z \in \mathbb{Z}$. Denote by $\delta_{\mathbb{Z}}(x) = |x - \mathrm{round}(x)| = \min_{z \in \mathbb{Z}} |x - z| \in [0, 1 / 2]$ the distance from $x \in \mathbb{R}$ to the nearest integer, which satisfies $\delta_{\mathbb{Z}}(-x) = \delta_{\mathbb{Z}}(x)$, $\delta_{\mathbb{Z}}(x + z) = \delta_{\mathbb{Z}}(x)$ for $z \in \mathbb{Z}$, and the triangle inequality $\delta_{\mathbb{Z}}(x \pm y) \le \delta_{\mathbb{Z}}(x) + \delta_{\mathbb{Z}}(y)$. Using the concavity bound $\sin(\pi t) \ge 2 t$ on $[0, 1 / 2]$ and the identity $|1 - e(x)| = 2 |\sin(\pi x)| = 2 \sin(\pi \delta_{\mathbb{Z}}(x))$, one obtains $|1 - e(x)| \ge 4 \delta_{\mathbb{Z}}(x)$ and hence the standard linear character-sum bound: for every $N \in \mathbb{N}$ and $x \in \mathbb{R}$ with $\delta_{\mathbb{Z}}(x) > 0$,
+\begin{equation}\label{eq:25}
+\left|\sum_{k = 0}^{N - 1} e(k x)\right| \le
+\min\left(N, \frac{1}{2 \delta_{\mathbb{Z}}(x)}\right).
+\end{equation}
+For $\theta \in \mathbb{R}$ and $n \in \mathbb{N}$, put $g_\theta(n) = e(\theta B(n))$, and for each integer $\mu \ge 0$ and frequency $h \in \{0, \dots, 2^\mu - 1\}$ define its discrete Fourier transform
+\begin{equation}\label{eq:26}
+\widehat{g}_{\mu, \theta}(h) = \frac{1}{2^\mu} \sum_{n = 0}^{2^\mu - 1}
+g_\theta(n) e\left(-\frac{h n}{2^\mu}\right).
+\end{equation}
+Writing $n = \sum_{j = 0}^{\mu - 1} \varepsilon_j 2^j$ with $\varepsilon_j \in \{0, 1\}$ factorizes \eqref{eq:26} into a product of $\mu$ two-term factors, yielding
+\begin{equation}\label{eq:27}
+|\widehat{g}_{\mu, \theta}(h)| = \prod_{j = 0}^{\mu - 1}
+\left|\frac{1 + e(\theta - h / 2^{j + 1})}{2}\right| =
+\prod_{j = 0}^{\mu - 1} \left|\cos\left(\pi \left(\theta - \frac{h}{2^{j + 1}}\right)\right)\right|.
+\end{equation}
+For adjacent indices $j$ and $j + 1$, the elementary two-factor contraction plays a central role in controlling \eqref{eq:27} uniformly in $h$.
+
+\begin{lemma}[Two-factor cosine contraction and short-interval Parseval bound]\label{lem:2.1}
+Let $\theta \in [-1 / 2, 1 / 2]$.
+\begin{enumerate}
+\item For every $\varphi \in \mathbb{R}$,
+\begin{equation}\label{eq:28}
+\cos^2(\pi (\theta - 2 \varphi)) \cos^2(\pi (\theta - \varphi)) \le
+\exp\left(-\frac{4}{9} \theta^2\right).
+\end{equation}
+\item For every pair of integers $0 \le w \le \mu$, every $h_0 \in \mathbb{Z}$, and every $0 \le N \le 2^w$, writing $\langle z \rangle_\mu \in \{0, \dots, 2^\mu - 1\}$ for the unique residue of $z \bmod 2^\mu$,
+\begin{equation}\label{eq:29}
+\sum_{t = 0}^{N - 1} \bigl|\widehat{g}_{\mu, \theta}(\langle h_0 + t \rangle_\mu)\bigr|^2 \le
+2 \exp\left(-\frac{4}{9} \left\lfloor \frac{\mu - w}{2} \right\rfloor \theta^2\right).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For \eqref{eq:28}, set $\alpha = \theta - 2 \varphi$ and $\beta = \theta - \varphi$, so that $2 \beta - \alpha = \theta$ and hence $\delta_{\mathbb{Z}}(\theta) = |\theta| \le 2 \delta_{\mathbb{Z}}(\beta) + \delta_{\mathbb{Z}}(\alpha)$ by the triangle inequality. Therefore $\max(\delta_{\mathbb{Z}}(\alpha), \delta_{\mathbb{Z}}(\beta)) \ge |\theta| / 3$. For any $u \in \mathbb{R}$, one has $|\cos(\pi u)| = \cos(\pi \delta_{\mathbb{Z}}(u))$; using $\sin(\pi s) \ge 2 s$ on $[0, 1 / 2]$ gives $\cos^2(\pi s) = 1 - \sin^2(\pi s) \le 1 - 4 s^2 \le \exp(-4 s^2)$ for $s \in [0, 1 / 2]$. Applying this to whichever of $\alpha, \beta$ achieves $\delta_{\mathbb{Z}} \ge |\theta| / 3$ and bounding the other $\cos^2$ factor by $1$ yields $\cos^2(\pi \alpha) \cos^2(\pi \beta) \le \exp(-4 (|\theta| / 3)^2) = \exp(-(4 / 9) \theta^2)$.
+
+For \eqref{eq:29}, set $d = \mu - w$. For any $q \in \{0, \dots, 2^d - 1\}$ and $r \in \{0, \dots, 2^w - 1\}$, consider $h = q 2^w + r$ inside the aligned dyadic block $\mathcal{I}_q = \{q 2^w + r : 0 \le r < 2^w\}$. In the product formula~\eqref{eq:27}, for every $0 \le j \le w - 1$ the shift $q 2^{w - j - 1}$ is an integer, so $\cos^2(\pi (\theta - (q 2^w + r) / 2^{j + 1})) = \cos^2(\pi (\theta - r / 2^{j + 1}))$. Separating the lower $w$ factors from the upper $d$ factors therefore yields the exact identity
+\begin{equation}\label{eq:30}
+\bigl|\widehat{g}_{\mu, \theta}(q 2^w + r)\bigr|^2 =
+\bigl|\widehat{g}_{w, \theta}(r)\bigr|^2 \prod_{s = 0}^{d - 1}
+\cos^2\left(\pi \left(\theta - \frac{q 2^w + r}{2^{w + s + 1}}\right)\right).
+\end{equation}
+Grouping the indices $s \in \{0, \dots, 2 \lfloor d / 2 \rfloor - 1\}$ into $\lfloor d / 2 \rfloor$ disjoint pairs $(2 i, 2 i + 1)$ and applying \eqref{eq:28} with $\varphi = (q 2^w + r) / 2^{w + 2 i + 2}$ (while bounding the remaining factor, when $d$ is odd, by $1$) gives
+\begin{equation}\label{eq:31}
+\prod_{s = 0}^{d - 1} \cos^2\left(\pi \left(\theta - \frac{q 2^w + r}{2^{w + s + 1}}\right)\right) \le
+\exp\left(-\frac{4}{9} \left\lfloor \frac{d}{2} \right\rfloor \theta^2\right)
+\end{equation}
+uniformly for all $q$ and $r$. Meanwhile, Parseval's identity on $\mathbb{Z} / 2^w \mathbb{Z}$ gives $\sum_{r = 0}^{2^w - 1} |\widehat{g}_{w, \theta}(r)|^2 = 2^{-w} \sum_{n = 0}^{2^w - 1} |g_\theta(n)|^2 = 1$. Summing \eqref{eq:30} over $r \in \{0, \dots, 2^w - 1\}$ yields $\sum_{h \in \mathcal{I}_q} |\widehat{g}_{\mu, \theta}(h)|^2 \le \exp(-(4 / 9) \lfloor d / 2 \rfloor \theta^2)$ for every $0 \le q < 2^d$. Finally, since $N \le 2^w$, writing $\langle h_0 \rangle_\mu = q_0 2^w + r_0$ with $0 \le q_0 < 2^d$ and $0 \le r_0 < 2^w$ and setting $q_1 = (q_0 + 1) \bmod 2^d$, the map $t \mapsto \langle h_0 + t \rangle_\mu$ is injective on $\{0, \dots, N - 1\}$ and maps into $\mathcal{I}_{q_0} \cup \mathcal{I}_{q_1}$; adding the bounds on $\mathcal{I}_{q_0}$ and $\mathcal{I}_{q_1}$ gives \eqref{eq:29}.
+\end{proof}
+
+\subsection{Periodic Fej\'er Smoothing and Odd-Harmonic Digit Expansion}\label{subsec:fejer}
+
+For an integer $N \ge 1$ and $x \in \mathbb{R}$, define the periodic Fej\'er kernel
+\begin{equation}\label{eq:32}
+K_N(x) = \frac{1}{N} \left|\sum_{r = 0}^{N - 1} e(r x)\right|^2 =
+\sum_{t = -(N - 1)}^{N - 1} \left(1 - \frac{|t|}{N}\right) e(t x).
+\end{equation}
+Clearly $K_N(x) \ge 0$, $K_N$ is $1$-periodic, $\int_{-1 / 2}^{1 / 2} K_N(\alpha)\,d\alpha = 1$, and by~\eqref{eq:25} one has $K_N(\alpha) \le (4 N \alpha^2)^{-1}$ for $0 < |\alpha| \le 1 / 2$. Consequently, for any $0 < \eta < 1 / 2$,
+\begin{equation}\label{eq:33}
+\int_{\eta \le |\alpha| \le 1 / 2} K_N(\alpha)\,d\alpha \le
+2 \int_\eta^{1 / 2} \frac{d\alpha}{4 N \alpha^2} =
+\frac{1}{2 N} \left(\frac{1}{\eta} - 2\right) \le \frac{1}{2 N \eta}.
+\end{equation}
+\begin{lemma}[Fej\'er convolution approximation and Fourier expansion of the window step function]\label{lem:2.2}
+Let $\mu \ge 0$ and $T \ge 1$ be integers, and let $\theta \in \mathbb{R}$. Define the $2^\mu$-periodic step function $\Psi_{\mu, \theta}(y) = g_\theta(\langle \lfloor y \rfloor \rangle_\mu)$ and its Fej\'er smoothing
+\begin{equation}\label{eq:34}
+\widetilde{\Psi}_{\mu, T, \theta}(y) = \int_{-1 / 2}^{1 / 2}
+K_{2^\mu T}(\alpha) \Psi_{\mu, \theta}(y - 2^\mu \alpha)\,d\alpha.
+\end{equation}
+\begin{enumerate}
+\item For every $y \in \mathbb{R}$, $|\widetilde{\Psi}_{\mu, T, \theta}(y)| \le 1$. Moreover, if $0 < \delta < 1 / 2$ and $\delta_{\mathbb{Z}}(y) \ge \delta$, then
+\begin{equation}\label{eq:35}
+\bigl|\widetilde{\Psi}_{\mu, T, \theta}(y) - \Psi_{\mu, \theta}(y)\bigr| \le \frac{1}{T \delta}.
+\end{equation}
+\item For every $y \in \mathbb{R}$, one has the exact finite Fourier expansion
+\begin{equation}\label{eq:36}
+\widetilde{\Psi}_{\mu, T, \theta}(y) =
+\sum_{h = 0}^{2^\mu - 1} \sum_{t = -T}^{T - 1} c_{\mu, T, \theta}(h, t)
+e\left(\frac{(h + 2^\mu t) y}{2^\mu}\right),
+\end{equation}
+
+where the coefficients admit the uniform separation bound
+\begin{equation}\label{eq:37}
+|c_{\mu, T, \theta}(h, t)| \le \alpha(t) \, \bigl|\widehat{g}_{\mu, \theta}(h)\bigr|, \qquad
+\alpha(t) = \begin{cases} 1 & \text{if } t \in \{-1, 0\}, \\
+(\pi t)^{-1} & \text{if } t \ge 1, \\
+(\pi (|t| - 1))^{-1} & \text{if } t \le -2, \end{cases}
+\end{equation}
+with $\sum_{t = -T}^{T - 1} \alpha(t) \le 4 + 2 k$ whenever $T = 2^k$ and $k \ge 1$ (in particular, $\sum_{t = -2^{3 r}}^{2^{3 r} - 1} \alpha(t) \le 4 + 6 r$ for every $r \ge 1$).
+
+\item Similarly, for the $2$-periodic centered-bit wave $\sigma(y) = 2 (\lfloor y \rfloor \bmod 2) - 1$ and $M = 2^k$ ($k \ge 1$), its Fej\'er smoothing
+\[
+\widetilde{\sigma}_{2^k}(y) = \int_{-1 / 2}^{1 / 2} K_{2^k}(\alpha)\,\sigma(y - 2 \alpha)\,d\alpha
+\]
+satisfies $|\widetilde{\sigma}_{2^k}(y)| \le 1$ everywhere and $|\widetilde{\sigma}_{2^k}(y) - \sigma(y)| \le (2^{k - 1} \delta)^{-1}$ whenever $\delta_{\mathbb{Z}}(y) \ge \delta$ with $0 < \delta < 1 / 2$, and has a purely odd-harmonic expansion supported on odd integers $h$ with $|h| < 2^k$ whose Fourier coefficients $\gamma_{2^k}(h)$ obey $\sum_{|h| < 2^k,\, h \text{ odd}} |\gamma_{2^k}(h)| \le 2 + 2 k$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $|\Psi_{\mu, \theta}| = 1$, $K_{2^\mu T} \ge 0$, and $K_{2^\mu T}$ integrates to $1$ on $[-1 / 2, 1 / 2]$, the bound $|\widetilde{\Psi}_{\mu, T, \theta}(y)| \le 1$ is immediate. If $\delta_{\mathbb{Z}}(y) \ge \delta$, then no integer lies in $(y - \delta, y + \delta)$, so $\lfloor y - 2^\mu \alpha \rfloor = \lfloor y \rfloor$ whenever $|\alpha| < \eta = 2^{-\mu} \delta < 1 / 2$. For $|\alpha| \ge \eta$, $|\Psi_{\mu, \theta}(y - 2^\mu \alpha) - \Psi_{\mu, \theta}(y)| \le 2$, so \eqref{eq:33} with $N = 2^\mu T$ yields
+\[
+|\widetilde{\Psi}_{\mu, T, \theta}(y) - \Psi_{\mu, T, \theta}(y)| \le \frac{2}{2 \cdot 2^\mu T \cdot 2^{-\mu} \delta} = \frac{1}{T \delta},
+\]
+proving~\eqref{eq:35}.
+
+For \eqref{eq:36} and~\eqref{eq:37}, substitute the finite trigonometric expansion~\eqref{eq:32} of $K_{2^\mu T}$ into~\eqref{eq:34}, change variables to $u = y - 2^\mu \alpha$ using $2^\mu$-periodicity of $\Psi_{\mu, \theta}$, and decompose each frequency $n \in \{-(2^\mu T - 1), \dots, 2^\mu T - 1\}$ uniquely as $n = h + 2^\mu t$ with $0 \le h < 2^\mu$ and $-T \le t \le T - 1$ (setting $c_{\mu, T, \theta}(0, -T) = 0$). On each unit interval $[q, q + 1)$ ($0 \le q < 2^\mu$), $\Psi_{\mu, \theta}(u) = g_\theta(q)$ is constant, so integrating $e(-n u / 2^\mu)$ over $[0, 2^\mu)$ factors into
+\begin{equation}\label{eq:38}
+c_{\mu, T, \theta}(h, t) = \left(1 - \frac{|h + 2^\mu t|}{2^\mu T}\right)_+
+\widehat{g}_{\mu, \theta}(h) \int_0^1 e\left(-\frac{(h + 2^\mu t) v}{2^\mu}\right) dv.
+\end{equation}
+Let $\xi = t + h 2^{-\mu}$. For $t \in \{-1, 0\}$ one has $|\int_0^1 e(-\xi v)\,dv| \le 1 = \alpha(t)$. For $t \ge 1$ one has $\xi \ge t \ge 1$, and for $t \le -2$ one has $-\xi = |t| - h 2^{-\mu} \ge |t| - 1 \ge 1$
+(since $h < 2^\mu$); in both cases $|\int_0^1 e(-\xi v)\,dv| = |(1 - e(-\xi)) / (2 \pi i \xi)| \le (\pi |\xi|)^{-1} \le \alpha(t)$, yielding \eqref{eq:37}. When $T = 2^k$ ($k \ge 1$), applying the dyadic harmonic bound $\sum_{s = 1}^{2^k - 1} s^{-1} \le 1 + k$ (proved by grouping $s \in [2^j, 2^{j + 1})$) and $2 / \pi \le 1$ gives
+\begin{equation}\label{eq:39}
+\sum_{t = -T}^{T - 1} \alpha(t) \le 2 + \frac{2}{\pi} \sum_{s = 1}^{2^k - 1} \frac{1}{s} \le
+2 + (1 + k) \le 4 + 2 k.
+\end{equation}
+Finally, for part 3, repeat the same computation at $\mu = 1$ with $\sigma$ replacing $\Psi_{1, \theta}$: because $\sigma(u + 1) = -\sigma(u)$, every even frequency $h = 2 t$ vanishes identically ($\int_0^2 \sigma(u) e(-t u)\,du = 0$), leaving only odd frequencies $h = 1 + 2 t$ with $|h| < 2^k$:
+\begin{equation}\label{eq:40}
+\widetilde{\sigma}_{2^k}(y) = \sum_{\substack{|h| < 2^k \\ h \text{ odd}}}
+\gamma_{2^k}(h) e\left(\frac{h y}{2}\right), \qquad
+|\gamma_{2^k}(h)| = \left(1 - \frac{|h|}{2^k}\right) \frac{2}{\pi |h|}.
+\end{equation}
+Summing $2 / (\pi |h|)$ over positive and negative odd $|h| < 2^k$ gives
+\begin{equation}\label{eq:41}
+\sum_{\substack{|h| < 2^k \\ h \text{ odd}}} |\gamma_{2^k}(h)| \le
+\frac{4}{\pi} \sum_{s = 0}^{2^{k - 1} - 1} \frac{1}{2 s + 1} \le
+\frac{4}{\pi} \left(1 + \frac{1}{2} \sum_{s = 1}^{2^{k - 1} - 1} \frac{1}{s}\right) \le 2 + 2 k,
+\end{equation}
+and when $\delta_{\mathbb{Z}}(y) \ge \delta$, $\sigma(y - 2 \alpha) = \sigma(y)$ for $|\alpha| < \delta / 2$, so \eqref{eq:33} with $N = 2^k$ yields $|\widetilde{\sigma}_{2^k}(y) - \sigma(y)| \le (2^{k - 1} \delta)^{-1}$.
+\end{proof}
+
+\section{Odd-Dyadic Weyl Dichotomy and Carry-Boundary Quadratic Counts}\label{sec:weyl}
+
+\subsection{Quadratic Weyl Differencing at Odd Dyadic Denominators}\label{subsec:weyl-diff}
+
+All oscillatory cancellation for polynomial phases of degree $2$ on $\{0, \dots, 2^m - 1\}$ derives from the following completely explicit Weyl inequality and its evaluation at rational points $H / 2^{q + 1}$ with $H$ odd.
+
+\begin{lemma}[Explicit odd-dyadic Weyl dichotomy]\label{lem:3.1}
+Let $m \ge 0$ and $q \ge 1$ be integers, let $H \in \mathbb{Z}$ be odd, and let $\beta, \gamma \in \mathbb{R}$. Set
+\begin{equation}\label{eq:42}
+W_m(H, q; \beta, \gamma) = \frac{1}{2^m} \sum_{k = 0}^{2^m - 1}
+e\left(\frac{H k^2}{2^{q + 1}} + \beta k + \gamma\right).
+\end{equation}
+Then:
+\begin{enumerate}
+\item If $q \le m$, then $|W_m(H, q; \beta, \gamma)|^2 \le 3 \cdot 2^{-q} + 4 (q + 1) 2^{-m}$.
+\item If $q > m$, then $|W_m(H, q; \beta, \gamma)|^2 \le 10 (q + 1) 2^{q - 2 m}$.
+\end{enumerate}
+In particular, when $1 \le q \le 2 m - g$ and $g \le m$, both regimes satisfy $|W_m(H, q; \beta, \gamma)| \le 4 (2 m + 1) 2^{-g / 2}$ (more sharply, $|W_m(H, q; \beta, \gamma)|^2 \le 10 (q + 1) 2^{-g}$ whenever $g \le q \le 2 m - g$, and for $1 \le q \le g$ part~1 yields $|W_m|^2 \le 3 \cdot 2^{-q} + 4 (q + 1) 2^{-m}$, while in the linear scale $q = 0$, $H k^2 / 2 \equiv (H / 2) k \pmod{1}$ reduces to a pure linear geometric sum).
+\end{lemma}
+
+\begin{proof}
+Expanding $|W_m|^2 = 2^{-2 m} \sum_{k_1, k_2 = 0}^{2^m - 1} e(\alpha (k_1^2 - k_2^2) + \beta (k_1 - k_2))$ with $\alpha = H / 2^{q + 1}$, separating the diagonal $k_1 = k_2$ (which contributes $2^{-m}$), grouping off-diagonal pairs by $d = |k_1 - k_2| \in \{1, \dots, 2^m - 1\}$, and bounding each inner geometric sum over $k \in \{0, \dots, 2^m - 1 - d\}$ by~\eqref{eq:25} yields
+\begin{equation}\label{eq:43}
+|W_m|^2 \le \frac{1}{2^m} + \frac{2}{2^m} \sum_{d = 1}^{2^m - 1}
+\min\left(1, \frac{1}{2 \cdot 2^m \delta_{\mathbb{Z}}(H d / 2^q)}\right),
+\end{equation}
+since $2 \alpha d = H d / 2^q$ and the inner term equals $1$ whenever $\delta_{\mathbb{Z}}(H d / 2^q) = 0$.
+
+\emph{Case 1: $q \le m$.} Partition $\{1, \dots, 2^m - 1\}$ according to the residue $u = H d \bmod 2^q \in \{0, \dots, 2^q - 1\}$. Since $H$ is odd, multiplication by $H$ is a bijection modulo $2^q$, so each block of $2^q$ consecutive integers $d$ hits every residue $u$ once; across $\{1, \dots, 2^m - 1\}$ there are $2^{m - q}$ full blocks, so $u = 0$ is hit $2^{m - q} - 1$ times and each $1 \le u \le 2^q - 1$ is hit at most $2^{m - q}$ times. For $u = 0$ the summand in~\eqref{eq:43} is $1$, contributing $2^{1 - m} (2^{m - q} - 1) \le 2 \cdot 2^{-q}$, which together with the diagonal $2^{-m} \le 2^{-q}$ gives at most $3 \cdot 2^{-q}$. For $1 \le u \le 2^q - 1$, one has $\delta_{\mathbb{Z}}(H d / 2^q) = \min(u, 2^q - u) / 2^q$, so grouping $u$ and $2^q - u$ gives at most $2 \cdot 2^{m - q}$ occurrences of each $s = \min(u, 2^q - u) \in \{1, \dots, 2^{q - 1}\}$, each with summand $(2 \cdot 2^m \cdot s / 2^q)^{-1} = 2^{q - m - 1} / s$. Their contribution to~\eqref{eq:43} is therefore at most
+\begin{equation}\label{eq:44}
+\frac{2}{2^m} \sum_{s = 1}^{2^{q - 1}} 2 \cdot 2^{m - q} \cdot \frac{2^{q - m - 1}}{s} =
+\frac{2}{2^m} \sum_{s = 1}^{2^{q - 1}} \frac{1}{s} \le \frac{2 (q + 1)}{2^m} \le
+\frac{4 (q + 1)}{2^m}.
+\end{equation}
+Adding the two contributions establishes part 1.
+
+\emph{Case 2: $q > m$.} Since $H$ is odd and $1 \le d < 2^m < 2^q$, the residues $u(d) = H d \bmod 2^q$ are pairwise distinct and all nonzero (as $2^q \nmid H d$). Thus each value of $s = \min(u(d), 2^q - u(d)) \in \{1, \dots, 2^{q - 1}\}$ is attained by at most two indices $d \in \{1, \dots, 2^m - 1\}$. Bounding the summand in~\eqref{eq:43} by $2^{q - m - 1} / s$ for each $s \ge 1$ gives
+\[
+|W_m|^2 \le \frac{1}{2^m} + \frac{2}{2^m} \sum_{s = 1}^{2^{q - 1}} 2 \cdot \frac{2^{q - m - 1}}{s} =
+\frac{1}{2^m} + \frac{2 \cdot 2^q}{2^{2 m}} \sum_{s = 1}^{2^{q - 1}} \frac{1}{s}.
+\]
+Using $2^{-m} = 2^m / 2^{2 m} \le 2^q / 2^{2 m}$ and $\sum_{s = 1}^{2^{q - 1}} s^{-1} \le q + 1$ (and in fact bounding $s \le 2^{q - m}$ by the trivial $1$ gives an even sharper harmonic sum, both bounded by $10 (q + 1) 2^{q - 2 m}$ since $1 + 2 (q + 1) \le 10 (q + 1)$), part 2 follows.
+\end{proof}
+
+For arbitrary nonzero integers $N \in \mathbb{Z}$ and exponents $b \ge 1$, factor $N = 2^v H$ with $v = v_2(N) \ge 0$ and $H$ odd. Then $N k^2 / 2^b = H k^2 / 2^{b - v}$. If $b - v \ge 2$, Lemma~\ref{lem:3.1} applies with $q = b - v - 1 \ge 1$. If $b - v = 1$, then $H k^2 / 2 \equiv k / 2 \pmod{1}$ because $H$ is odd and $k^2 \equiv k \pmod{2}$, so the phase reduces to $(1 / 2 + \beta) k + \gamma$ (which is controlled when $b - v = 1$ only if $v = b - 1$, excluded whenever $0 < |N| < 2^{b - 1}$ or handled directly via~\eqref{eq:25}). In all applications below, the exponent satisfies $2 \le b - v \le 2 m - g + 1$:
+
+\begin{itemize}
+\item When $b - v - 1 \ge g$, Lemma~\ref{lem:3.1} gives $|W_m|^2 \le 3 \cdot 2^{-g} + 4 (b + 1) 2^{-m}$ (if $q \le m$) or $10 (b + 1) 2^{-g}$ (if $q > m$).
+\item When $1 \le q = b - v - 1 < g$, note that in Lemma~\ref{lem:3.1}(1) one still obtains saving $2^{-q}$, and whenever $|N| < 2^{b - g}$ one automatically has $v < b - g$, hence $q = b - v - 1 \ge g$.
+\end{itemize}
+\subsection{Modular, Carry-Crossing, and High-Bit Quadratic Isolation Counts}\label{subsec:carry-counts}
+
+To replace discontinuous binary digits of $(P 2^m + k)^2$ by their Fej\'er smoothings (Lemma~\ref{lem:2.2}), one must bound the number of $k \in \{0, \dots, 2^m - 1\}$ for which $(P 2^m + k)^2 / 2^j$ lies within $2^{-r}$ of an integer, both in the low regime $j \le m$ and in the high regime $m + g \le j \le 2 m - g$,
+as well as the number of $k$ where adding $r_2 < 2^r$ produces a carry across bit $b = m + L + 3 r$.
+
+\begin{lemma}[Quadratic boundary and carry-crossing bounds]\label{lem:3.2}
+\leavevmode
+\begin{enumerate}
+\item \textup{(Low-bit boundary avoidance.)} Whenever $r \ge 1$ and $a \ge 3 r$ are integers,
+\begin{equation}\label{eq:45}
+\begin{aligned}
+\bigl|\{x \in \{0, \dots, 2^a - 1\} : x^2 \bmod 2^a &< 2^{a - r} \text{ or } \\
+x^2 \bmod 2^a &\ge 2^a - 2^{a - r}\}\bigr| \le 17 \cdot 2^{a - r}.
+\end{aligned}
+\end{equation}
+
+Consequently, for any $m \ge a$, any integer shift $s \in \mathbb{N}$, and any $r \ge 1$ with $3 r \le a$, the number of $k \in \{0, \dots, 2^m - 1\}$ with $\delta_{\mathbb{Z}}((s + k)^2 / 2^a) < 2^{-r}$ is at most $17 \cdot 2^{m - r}$.
+
+\item \textup{(Upper carry-crossing bound.)} Let $m, L, r, P, c, r_2 \in \mathbb{N}$ satisfy $r \ge 4$, $r \le L$, $4 r \le m$, $P < 2^L$, $c < 2^m$, and $r_2 < 2^r$. Then
+\begin{equation}\label{eq:46}
+\begin{aligned}
+\bigl|\{k < 2^m : \lfloor (P 2^m + k + c + r_2)^2 &/ 2^{m + L + 3 r} \rfloor \\
+\ne \lfloor (P 2^m + k + c)^2 &/ 2^{m + L + 3 r} \rfloor\}\bigr| \le 96 \cdot 2^{m - r}.
+\end{aligned}
+\end{equation}
+\item \textup{(High-bit boundary avoidance.)} Let $m, j, g, r, K, P \in \mathbb{N}$ satisfy $r \ge 1$, $m + g \le j$, $j + g \le 2 m$, $2 r + K + 2 \le g$, and $P < 2^K$. Then
+\begin{equation}\label{eq:47}
+\bigl|\{k \in \{0, \dots, 2^m - 1\} :
+\delta_{\mathbb{Z}}((P 2^m + k)^2 / 2^j) < 2^{-r}\}\bigr| \le 48 \cdot 2^{m - r}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) First note that for any odd residue $w$ and any integer $t \ge 1$, the congruence $y^2 \equiv w \pmod{2^t}$ has at most $4$ solutions $y \in \{0, \dots, 2^t - 1\}$: if $y_0$ is a solution, then $(y - y_0)(y + y_0) \equiv 0 \pmod{2^t}$, and since $\gcd(y - y_0, y + y_0)$ divides $2 y_0$ with $y_0$ odd, one of $y \mp y_0$ has $2$-adic valuation at most $1$ and the other is divisible by $2^{t - 1}$, leaving at most $4$ residues modulo $2^t$. Next, classify solutions $x \in \{0, \dots, 2^a - 1\}$ to $x^2 \equiv z \pmod{2^a}$ for nonzero $z \in \{1, \dots, 2^{a - r} - 1\} \cup \{2^a - 2^{a - r}, \dots, 2^a - 1\}$ by the $2$-adic valuation $2 u = v_2(z)$ (which must be even whenever $x^2 \equiv z \pmod{2^a}$ and $2 u < a$):
+
+\begin{itemize}
+\item Those $x$ with $x^2 \equiv 0 \pmod{2^{a - r}}$ satisfy $2^{\lceil (a - r) / 2 \rceil} \mid x$, giving at most $2^{a - \lceil (a - r) / 2 \rceil} \le 2^{a - r}$ solutions since $a - r \ge 2 r$, i.e., $a \ge 3 r$ implies $\lceil (a - r) / 2 \rceil \ge r$.
+\item For each $0 \le u$ with $2 u < a - r$, write $x = 2^u y$ with $y$ odd and $z = 2^{2 u} w$ with $w$ odd. Each admissible $z$ in $(-2^{a - r}, 2^{a - r}) \setminus \{0\}$ yields an odd $w$ modulo $2^{a - 2 u}$ coming from at most $2 \cdot 2^{a - r - 2 u - 1} = 2^{a - r - 2 u}$ choices of $w$; for each such $w$, there are at most $4$ solutions $y \bmod 2^{a - 2 u}$, hence at most $4 \cdot 2^u$ solutions $x = 2^u y \in \{0, \dots, 2^a - 1\}$. Summing over $u \ge 0$ produces at most
+\[
+2^{a - r} + \sum_{u \ge 0} 2^{a - r - 2 u} \cdot 4 \cdot 2^u =
+2^{a - r} \left(1 + 4 \sum_{u = 0}^\infty 2^{-u}\right) = 9 \cdot 2^{a - r} \le 17 \cdot 2^{a - r}
+\]
+
+solutions (allowing an extra factor of $2$ at the endpoint $z = 2^a - 2^{a - r}$ gives the clean constant $17$). When $m \ge a$, $\{s + k : 0 \le k < 2^m\}$ traverses $2^{m - a}$ complete systems of residues modulo $2^a$, multiplying \eqref{eq:45} by $2^{m - a}$ to yield $17 \cdot 2^{m - r}$.
+\end{itemize}
+
+(2) Set $B_0 = 2^{m + L + 3 r}$ and $X(k) = P 2^m + k + c$ for $0 \le k < 2^m$. If $r_2 = 0$, the set in~\eqref{eq:46} is empty; assume $1 \le r_2 < 2^r$. Put $q_k = \lfloor (X(k) + r_2)^2 / B_0 \rfloor$. The condition $\lfloor (X(k) + r_2)^2 / B_0 \rfloor \ne \lfloor X(k)^2 / B_0 \rfloor$ holds if and only if $X(k)^2 < q_k B_0 \le (X(k) + r_2)^2$ (with $q_k \ge 1$). Since $P < 2^L$, $k < 2^m$, $c < 2^m$, and $r_2 < 2^r < 2^m$ (as $4 r \le m$), one has $X(0) \ge P 2^m$ and $X(2^m - 1) + r_2 < (P + 3) 2^m$, hence
+\begin{equation}\label{eq:48}
+(X(2^m - 1) + r_2)^2 - X(0)^2 < (P + 3)^2 2^{2 m} - P^2 2^{2 m} = (6 P + 9) 2^{2 m} \le
+15 \cdot 2^{2 m + L},
+\end{equation}
+using $P \le 2^L - 1$ and $L \ge r \ge 4$. Consequently, the number of positive integers $q$ such that $q B_0 \in (X(0)^2, (X(2^m - 1) + r_2)^2]$ is at most $\lfloor 15 \cdot 2^{2 m + L} / B_0 \rfloor + 1 = \lfloor 15 \cdot 2^{m - 3 r} \rfloor + 1$. For each fixed $q \ge 1$, the inequality $X(k)^2 < q B_0 \le (X(k) + r_2)^2$ is equivalent to $\lceil \sqrt{q B_0} \rceil - r_2 \le X(k) < \lceil \sqrt{q B_0} \rceil$, which is satisfied by at most $r_2 < 2^r$ integers $k \in \{0, \dots, 2^m - 1\}$. Multiplying by $2^r$ gives at most $15 \cdot 2^{m - 2 r} + 2^r \le 16 \cdot 2^{m - r} \le 96 \cdot 2^{m - r}$ exceptional indices $k$ (since $4 r \le m$ implies $2^r \le 2^{m - r}$), establishing \eqref{eq:46}.
+
+(3) Write $D = 2^j$ and $X(k) = P 2^m + k$. The condition $\delta_{\mathbb{Z}}(X(k)^2 / D) < 2^{-r}$ means that $X(k)^2$ lies in $(q D - D / 2^r, q D + D / 2^r)$ for some integer $q \ge 0$. For $q = 0$, $X(k)^2 < 2^{j - r}$ gives $k \le X(k) < 2^{(j - r) / 2 + 1 / 2} \le 2^{m - g / 2 + 1} \le 2^{m - r}$ since $j \le 2 m - g$ and $g \ge 2 r + 2$. For $q \ge 1$, all solutions $X \ge 0$ to $|X^2 - q D| < D / 2^r$ satisfy $|X - \sqrt{q D}| < \sqrt{D / q} \cdot 2^{-r}$ (since for $q \ge 1$ and $r \ge 1$, $\sqrt{q D + D / 2^r} - \sqrt{q D - D / 2^r} \le 2 \sqrt{2} \cdot 2^{-r} \sqrt{D / q}$), giving at most $4 \cdot 2^{-r} \sqrt{D / q} + 1$ values of $k$ per $q$. Since $P < 2^K$, one has $X(k) < (2^K + 1) 2^m \le 2^{m + K + 1}$, so every hitting $q \ge 1$ satisfies $q \le Q = 2^{2 m + 2 K + 2 - j} + 1$. Note that $j \ge m + g$ and $g \ge 2 r + K + 2$, so the total number of $+1$ endpoint terms over hitting $q \ge 1$ satisfies: $X(2^m)^2 - X(0)^2 \le 2^m \cdot 2^{m + K + 2} = 2^{2 m + K + 2}$, so the number of hitting $q \ge 1$ is at most $2^{2 m + K + 2 - j} + 2 \le 2^{m + K + 2 - g} + 2 \le 2^{m - 2 r} + 2 \le 3 \cdot 2^{m - r}$ (since $m \ge g \ge 2 r + 2$). Meanwhile, for the main lengths $4 \cdot 2^{-r} \sqrt{D / q}$:
+
+\begin{itemize}
+\item If $P = 0$, then $q \le 2^{2 m - j} + 1$, and summing $q^{-1/2}$ from $1$ to $Q_0 = 2^{2 m - j} + 1$ gives $\sum_{q = 1}^{Q_0} q^{-1/2} \le 2 \sqrt{Q_0} \le 2 \sqrt{2} \cdot 2^{m - j / 2}$, whence $4 \cdot 2^{-r} 2^{j / 2} \cdot 2 \sqrt{2} \cdot 2^{m - j / 2} \le 12 \cdot 2^{m - r}$.
+\item If $P \ge 1$, then $X(k) \in [P 2^m, (P + 1) 2^m)$, so every hitting $q \ge 1$ has $\sqrt{q D} \ge P 2^m / \sqrt{2}$ (as $P^2 2^{2 m} \ge 2^{2 m} \ge 2^{j + g} \ge 2 D$, giving $q D > P^2 2^{2 m} - D \ge P^2 2^{2 m} / 2$), hence $\sqrt{D / q} = D / \sqrt{q D} \le \sqrt{2} D / (P 2^m)$, while the number of hitting $q$ is at most $((2 P + 1) 2^{2 m}) / D + 2 \le 3 P 2^{2 m} / D + 2$. Multiplying gives the bound $4 \sqrt{2} \cdot 2^{-r} (3 \cdot 2^m + 2 D / (P 2^m)) \le 24 \cdot 2^{m - r}$, because $D = 2^j \le 2^{2 m - g} < 2^{2 m}$ implies $D / (P 2^m) \le 2^m$.
+\end{itemize}
+Adding the $q = 0$, main-length, and $+1$ contributions gives in all cases at most $48 \cdot 2^{m - r}$, establishing \eqref{eq:47}.
+\end{proof}
+
+\section{Double van der Corput Differencing and Proof of Theorem~\ref{thm:1.1}}\label{sec:vdc}
+
+\subsection{Double Binary-Block Differencing and Annihilation of $\theta_1$}\label{subsec:double-vdc}
+
+To eliminate $\theta_1$ uniformly from $S_{m, P}(\theta_1, \theta_2)$ while simultaneously linearizing the low binary digits of $(P 2^m + k)^2$, introduce for integers $m, P, a \ge 0$, real $\theta_2$, and shift parameters $r_1, r_2 \in \mathbb{N}$ the scaled first-difference factor
+\begin{equation}\label{eq:49}
+\Phi_{m, P, a, \theta_2}(r_1; k) =
+e\Bigl(\theta_2 \bigl(B(\lfloor (P 2^m + k + r_1 2^a)^2 / 2^a \rfloor) -
+B(\lfloor (P 2^m + k)^2 / 2^a \rfloor)\bigr)\Bigr)
+\end{equation}
+and the normalized second-difference sum
+\begin{equation}\label{eq:50}
+\mathcal{D}_{m, P, a}(\theta_2; r_1, r_2) = \frac{1}{2^m} \sum_{k = 0}^{2^m - 1}
+\Phi_{m, P, a, \theta_2}(r_1; k + r_2) \,
+\overline{\Phi_{m, P, a, \theta_2}(r_1; k)}.
+\end{equation}
+Observe the identity
+\begin{equation}\label{eq:51}
+(P 2^m + k + r_1 2^a)^2 = (P 2^m + k)^2 + 2^{a + 1} r_1 (P 2^m + k) + r_1^2 2^{2 a},
+\end{equation}
+which shows both that $(P 2^m + k + r_1 2^a)^2 \equiv (P 2^m + k)^2 \pmod{2^a}$ and that dividing by $2^a$ shifts $\lfloor (P 2^m + k)^2 / 2^a \rfloor$ by the exact integer $2 r_1 (P 2^m + k) + r_1^2 2^a$.
+
+\begin{lemma}[Double van der Corput reduction]\label{lem:4.1}
+Let $m, P, a, r \in \mathbb{N}$ satisfy $1 \le r \le a$ and $r + a \le m$, and let $\theta_1, \theta_2 \in \mathbb{R}$. Put $R = 2^r$. Then
+\begin{equation}\label{eq:52}
+|S_{m, P}(\theta_1, \theta_2)|^4 \le
+\frac{148}{R} + 840 \frac{2^{r + a}}{2^m} + 512 \frac{2^r}{2^a} +
+\frac{128}{R^2} \sum_{r_1 = 1}^{R - 1} \sum_{r_2 = 1}^{R - 1}
+\bigl|\mathcal{D}_{m, P, a}(\theta_2; r_1, r_2)\bigr|.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For any complex sequence $(z_n)_{n \ge 0}$ with $|z_n| \le 1$, any block length $N \ge 1$, any stride $D \ge 1$, and any positive integer $R$ with $R D \le N$, comparing $N^{-1} \sum_{n = 0}^{N - 1} z_n$ with its shifted average $N^{-1} \sum_{n = 0}^{N - 1} R^{-1} \sum_{s = 0}^{R - 1} z_{n + s D}$ incurs a boundary discrepancy of magnitude at most $2 R D / N$; applying Cauchy--Schwarz over $n$ and expanding $|R^{-1} \sum_{s = 0}^{R - 1} z_{n + s D}|^2$ into the diagonal $s_1 = s_2$ and off-diagonal pairs grouped by $d = |s_1 - s_2| \in \{1, \dots, R - 1\}$ (with multiplicity $(R - d) \le R$) gives the explicit real-part van der Corput inequality
+\begin{equation}\label{eq:53}
+\left|\frac{1}{N} \sum_{n = 0}^{N - 1} z_n\right|^2 \le
+\frac{2}{R} + \frac{12 R D}{N} + \frac{4}{R} \sum_{d = 1}^{R - 1}
+\mathrm{Re}\left(\frac{1}{N} \sum_{n = 0}^{N - 1} z_{n + d D} \overline{z_n}\right).
+\end{equation}
+Apply \eqref{eq:53} first with $N = 2^m$, $D = 2^a$, and $R = 2^r$ (valid since $r + a \le m$) to $z_k = e(\theta_1 B(P 2^m + k) + \theta_2 B((P 2^m + k)^2))$, bounding each real part by its modulus. Fix $1 \le r_1 < R$ and decompose $k = 2^a u + v$ with $0 \le u < 2^{m - a}$ and $0 \le v < 2^a$. By \eqref{eq:20} and~\eqref{eq:51}, adding $r_1 2^a$ preserves both $(P 2^m + k) \bmod 2^a = v$ and $(P 2^m + k)^2 \bmod 2^a = v^2 \bmod 2^a$, while $\lfloor (P 2^m + k + r_1 2^a) / 2^a \rfloor = P 2^{m - a} + u + r_1$ is independent of $v$. Hence
+\begin{equation}\label{eq:54}
+z_{2^a u + v + r_1 2^a} \overline{z_{2^a u + v}} =
+\widetilde{\omega}(u) \, \Phi_{m, P, a, \theta_2}(r_1; 2^a u + v), \qquad
+|\widetilde{\omega}(u)| = 1,
+\end{equation}
+where $\widetilde{\omega}(u) = e(\theta_1 (B(P 2^{m - a} + u + r_1) - B(P 2^{m - a} + u)))$ absorbs all dependence on $\theta_1$ and does not depend on $v$. By the triangle inequality over $u$,
+\begin{equation}\label{eq:55}
+\left|\frac{1}{2^m} \sum_{k = 0}^{2^m - 1} z_{k + r_1 2^a} \overline{z_k}\right| \le
+\frac{1}{2^{m - a}} \sum_{u = 0}^{2^{m - a} - 1}
+\left|\frac{1}{2^a} \sum_{v = 0}^{2^a - 1} \Phi_{m, P, a, \theta_2}(r_1; 2^a u + v)\right|.
+\end{equation}
+Substitute \eqref{eq:55} into~\eqref{eq:53}, square both sides via $(x_0 + x_1 + x_2)^2 \le 4 x_0^2 + 4 x_1^2 + 2 x_2^2$, and apply Cauchy--Schwarz over $1 \le r_1 < R$ and $0 \le u < 2^{m - a}$ to obtain
+\begin{equation}\label{eq:56}
+\begin{aligned}
+|S_{m, P}(\theta_1, \theta_2)|^4 &\le \frac{16}{R^2} + 576 \left(\frac{2^{r + a}}{2^m}\right)^2 \\
+&\quad + \frac{32}{R} \sum_{r_1 = 1}^{R - 1} \frac{1}{2^{m - a}} \sum_{u = 0}^{2^{m - a} - 1}
+\left|\frac{1}{2^a} \sum_{v = 0}^{2^a - 1} \Phi_{m, P, a, \theta_2}(r_1; 2^a u + v)\right|^2.
+\end{aligned}
+\end{equation}
+Now apply \eqref{eq:53} a second time to each inner sum over $v$ with $N = 2^a$, $D = 1$, and $R = 2^r$ (valid since $r \le a$), keeping the linear operator $\mathrm{Re}$ when averaging over $0 \le u < 2^{m - a}$: exchanging the sums over $u$ and $r_2$ reconstructs $\mathrm{Re} \, \mathcal{D}_{m, P, a}(\theta_2; r_1, r_2) \le |\mathcal{D}_{m, P, a}(\theta_2; r_1, r_2)|$ with outer weight $(32 / R)(4 / R) = 128 / R^2$, while the diagonal and stride-$1$ boundary terms contribute at most $32 (2 / R) + 32 (12 \cdot 2^r / 2^a) = 64 / R + 384 \cdot 2^r / 2^a$ (and any optional truncation at $2^m - r_1 2^a$ fits comfortably within the stated coefficients $148$, $840$, and $512$, since $R^{-2} \le R^{-1}$ and $(2^{r + a} / 2^m)^2 \le 2^{r + a} / 2^m$). This proves \eqref{eq:52}.
+\end{proof}
+
+\subsection{Window Truncation and Fej\'er Smoothing of the Second Difference}\label{subsec:window}
+
+Fix parameters $m, L, r, P, a, \mu \in \mathbb{N}$ satisfying $r \ge 4$, $r \le L$, $3 r \le a$, $r + a \le m$, $\mu \le a$, $b = a + \mu = m + L + 3 r$, and $P < 2^L$. Set $T = 2^{3 r}$ and consider the smoothed four-factor sum
+\begin{equation}\label{eq:57}
+\widetilde{\mathcal{D}}_{m, P, a, \mu, T}(\theta_2; r_1, r_2) =
+\frac{1}{2^m} \sum_{k = 0}^{2^m - 1}
+\widetilde{\Psi}(y_1(k)) \, \overline{\widetilde{\Psi}(y_2(k))} \,
+\overline{\widetilde{\Psi}(y_3(k))} \, \widetilde{\Psi}(y_4(k)),
+\end{equation}
+where $\widetilde{\Psi} = \widetilde{\Psi}_{\mu, T, \theta_2}$ is defined in~\eqref{eq:34} and the four real arguments are
+\begin{equation}\label{eq:58}
+\begin{aligned}
+y_1(k) &= \frac{(P 2^m + k + r_2)^2}{2^a} + 2 r_1 (k + r_2), &
+y_2(k) &= \frac{(P 2^m + k + r_2)^2}{2^a}, \\
+y_3(k) &= \frac{(P 2^m + k)^2}{2^a} + 2 r_1 k, &
+y_4(k) &= \frac{(P 2^m + k)^2}{2^a}.
+\end{aligned}
+\end{equation}
+\begin{lemma}[Window localization and smooth replacement]\label{lem:4.2}
+Under the hypotheses above, for all $\theta_2 \in \mathbb{R}$ and all $0 \le r_1, r_2 < 2^r$,
+\begin{equation}\label{eq:59}
+\bigl|\mathcal{D}_{m, P, a}(\theta_2; r_1, r_2) -
+\widetilde{\mathcal{D}}_{m, P, a, \mu, T}(\theta_2; r_1, r_2)\bigr| \le \frac{456}{2^r}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For each $k \in \{0, \dots, 2^m - 1\}$, write $\Phi(r_1; k) = \Phi_{m, P, a, \theta_2}(r_1; k)$ and $\Psi = \Psi_{\mu, \theta_2}$, and compare the unsmoothed product $\Phi(r_1; k + r_2)\,\overline{\Phi(r_1; k)}$ with the four-fold product $\Psi(y_1(k))\,\overline{\Psi(y_2(k))}\,\overline{\Psi(y_3(k))}\,\Psi(y_4(k))$. By \eqref{eq:20} applied at exponent $\mu$ (since $a + \mu = b$), for any $X \ge 0$ one has $B(\lfloor X^2 / 2^a \rfloor) = B(\lfloor X^2 / 2^a \rfloor \bmod 2^\mu) + B(\lfloor X^2 / 2^b \rfloor)$. Take the four quantities $X_1 = P 2^m + k + r_1 2^a + r_2$, $X_2 = P 2^m + k + r_2$, $X_3 = P 2^m + k + r_1 2^a$, and $X_4 = P 2^m + k$:
+
+\begin{itemize}
+\item In the upper quotients above $2^b = 2^{m + L + 3 r}$, Lemma~\ref{lem:3.2}(2) applied first with $c = r_1 2^a < 2^m$ (valid since $r + a \le m$) shows $\lfloor X_1^2 / 2^b \rfloor = \lfloor X_3^2 / 2^b \rfloor$ outside a set $\mathcal{E}_1$ of at most $96 \cdot 2^{m - r}$ indices $k$, and applied second with $c = 0$ shows $\lfloor X_2^2 / 2^b \rfloor = \lfloor X_4^2 / 2^b \rfloor$ outside a set $\mathcal{E}_2$ of at most $96 \cdot 2^{m - r}$ indices $k$. For every $k \notin \mathcal{E}_1 \cup \mathcal{E}_2$, the alternating combination $B(\lfloor X_1^2 / 2^b \rfloor) - B(\lfloor X_2^2 / 2^b \rfloor) - B(\lfloor X_3^2 / 2^b \rfloor) + B(\lfloor X_4^2 / 2^b \rfloor)$ vanishes identically.
+\item In the window $[a, b)$ of length $\mu$, expand the square for $X_3$ and $X_1$ to get $\lfloor X_3^2 / 2^a \rfloor = \lfloor X_4^2 / 2^a \rfloor + 2 r_1 P 2^m + 2 r_1 k + r_1^2 2^a$. Since $\mu \le a \le m$, both $2 r_1 P 2^m$ and $r_1^2 2^a$ are divisible by $2^\mu$, so $\lfloor X_3^2 / 2^a \rfloor \equiv \lfloor y_3(k) \rfloor \pmod{2^\mu}$ (as $2 r_1 k \in \mathbb{Z}$), and identically $\lfloor X_1^2 / 2^a \rfloor \equiv \lfloor y_1(k) \rfloor \pmod{2^\mu}$. Thus for every $k \notin \mathcal{E}_1 \cup \mathcal{E}_2$, the unsmoothed summand of $\mathcal{D}_{m, P, a}$ equals $\Psi(y_1(k))\,\overline{\Psi(y_2(k))}\,\overline{\Psi(y_3(k))}\,\Psi(y_4(k))$.
+\end{itemize}
+Next, exclude the two low-bit boundary sets $\mathcal{E}_3 = \{k < 2^m : \delta_{\mathbb{Z}}(y_4(k)) < 2^{-r}\}$ and $\mathcal{E}_4 = \{k < 2^m : \delta_{\mathbb{Z}}(y_2(k)) < 2^{-r}\}$. By Lemma~\ref{lem:3.2}(1) (valid since $3 r \le a$), $|\mathcal{E}_3| \le 17 \cdot 2^{m - r}$ and $|\mathcal{E}_4| \le 17 \cdot 2^{m - r}$. Because $y_1(k) - y_2(k)$ and $y_3(k) - y_4(k)$ are integers, one has $\delta_{\mathbb{Z}}(y_1(k)) = \delta_{\mathbb{Z}}(y_2(k))$ and $\delta_{\mathbb{Z}}(y_3(k)) = \delta_{\mathbb{Z}}(y_4(k))$. Hence for every $k \notin \mathcal{E}_3 \cup \mathcal{E}_4$, all four arguments $y_\ell(k)$ satisfy $\delta_{\mathbb{Z}}(y_\ell(k)) \ge 2^{-r}$, so Lemma~\ref{lem:2.2}(1) with $T = 2^{3 r}$ and $\delta = 2^{-r}$ yields $|\widetilde{\Psi}(y_\ell(k)) - \Psi(y_\ell(k))| \le 2^{-2 r} \le 2^{-r}$ for $\ell = 1, 2, 3, 4$; telescoping the four unit-bounded factors gives pointwise error at most $4 \cdot 2^{-r}$. On $\mathcal{E}_1 \cup \mathcal{E}_2 \cup \mathcal{E}_3 \cup \mathcal{E}_4$, the difference of the two summands has modulus at most $2$, contributing at most $2 (96 + 96 + 17 + 17) 2^{-r} = 452 \cdot 2^{-r}$. Adding $4 \cdot 2^{-r}$ produces $456 \cdot 2^{-r}$, proving \eqref{eq:59}.
+\end{proof}
+
+\subsection{Four-Fold Harmonic Analysis and Completion of Theorem~\ref{thm:1.1}}\label{subsec:fourfold}
+
+\begin{lemma}[Main bound for the smoothed second-difference sum]\label{lem:4.3}
+Let $m, P, r \in \mathbb{N}$ satisfy $m \ge 16384$, $18 \le r \le \lfloor m / 100 \rfloor$, and $P < 2^{\lfloor m / 100 \rfloor}$. Set $L = \lfloor m / 100 \rfloor$, $a = m - \lfloor m / 8 \rfloor$, $b = m + L + 3 r$, $\mu = b - a = \lfloor m / 8 \rfloor + L + 3 r$, and $T = 2^{3 r}$. Then for every $\theta_2 \in [-1 / 2, 1 / 2]$ and all integers $1 \le r_1, r_2 < 2^r$, writing $v_2(r_1)$ for the $2$-adic valuation of $r_1$,
+\begin{equation}\label{eq:60}
+\begin{aligned}
+\bigl|\widetilde{\mathcal{D}}_{m, P, a, \mu, T}(\theta_2; r_1, r_2)\bigr| &\le (4 + 6 r)^4 \Biggl(
+\frac{4 (b + 1) 2^{2 \mu}}{2^{\lfloor (m - \lfloor m / 6 \rfloor) / 2 \rfloor}} + \frac{2^{3 \mu}}{2^m} \\
+&\qquad\qquad + \frac{1}{2^{2 r}} + 2 \cdot 2^{v_2(r_1) + 1} \exp\left(-\frac{4}{225} m \theta_2^2\right)\Biggr).
+\end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Note first that $3 r \le a$, $r + a \le m$, and $\mu \le \lfloor m / 8 \rfloor + 4 \lfloor m / 100 \rfloor < m / 5 < a$. Substitute the Fourier expansion~\eqref{eq:36} of Lemma~\ref{lem:2.2}(2) into each of the four factors of~\eqref{eq:57}, putting $n_\ell = h_\ell + 2^\mu t_\ell$ with $0 \le h_\ell < 2^\mu$ and $-T \le t_\ell < T$ for $\ell = 1, 2, 3, 4$ (with signs $(+, -, -, +)$ corresponding to the two complex conjugations). By the coefficient bound $|c_{\mu, T, \theta_2}(h_\ell, t_\ell)| \le \alpha_T(t_\ell) |\widehat{g}_{\mu, \theta_2}(h_\ell)|$ with $\sum_{t = -T}^{T - 1} \alpha_T(t) \le 4 + 6 r$ from~\eqref{eq:41}, taking the supremum over all quadruples $(t_1, t_2, t_3, t_4) \in [-T, T)^4$ factors out $(4 + 6 r)^4$ and leaves, for a fixed quadruple $(t_1, t_2, t_3, t_4)$,
+\begin{equation}\label{eq:61}
+\mathcal{Q}(t_1, t_2, t_3, t_4) = \sum_{h_1, h_2, h_3, h_4 = 0}^{2^\mu - 1}
+\left(\prod_{\ell = 1}^4 \bigl|\widehat{g}_{\mu, \theta_2}(h_\ell)\bigr|\right)
+\bigl|\mathcal{W}(n_1, n_2, n_3, n_4)\bigr|,
+\end{equation}
+where $\mathcal{W}(n_1, n_2, n_3, n_4) = 2^{-m} \sum_{k = 0}^{2^m - 1} e(\Phi_k)$ has phase
+\begin{equation}\label{eq:62}
+\Phi_k = \frac{n_1 y_1(k) - n_2 y_2(k) - n_3 y_3(k) + n_4 y_4(k)}{2^\mu} =
+\frac{Q k^2}{2^b} + \beta k + \gamma,
+\end{equation}
+with quadratic numerator $Q = n_1 - n_2 - n_3 + n_4 \in \mathbb{Z}$ (since $a + \mu = b$) and linear coefficient
+\begin{equation}\label{eq:63}
+\beta = \frac{2 P 2^m Q + 2 r_2 (n_1 - n_2)}{2^b} + \frac{2 r_1 (n_1 - n_3)}{2^\mu}.
+\end{equation}
+Split \eqref{eq:61} into two disjoint sums $\mathcal{Q}_{\ne 0} + \mathcal{Q}_{= 0}$ according to whether $Q \ne 0$ or $Q = 0$.
+
+\emph{Part 1: Nonzero quadratic numerator $Q \ne 0$.} Here $|n_\ell| \le 2^\mu T = 2^{\mu + 3 r}$, so $1 \le |Q| \le 4 \cdot 2^{\mu + 3 r} = 2^{\mu + 3 r + 2}$. Factor $Q = 2^v H$ with $H$ odd and $0 \le v \le \mu + 3 r + 2$. Since $b = a + \mu$, one has $b - v \ge a - 3 r - 2 \ge m - \lfloor m / 8 \rfloor - 3 \lfloor m / 100 \rfloor - 2 > m - \lfloor m / 6 \rfloor \ge 2$ (as $1 / 8 + 3 / 100 = 31 / 200 < 1 / 6$ and $m \ge 16384$), and simultaneously $q = b - v - 1 < b = m + L + 3 r \le m + 4 \lfloor m / 100 \rfloor$, so $2 m - q > m - 4 \lfloor m / 100 \rfloor > m - \lfloor m / 6 \rfloor$. Setting $g_0 = m - \lfloor m / 6 \rfloor$, both regimes of Lemma~\ref{lem:3.1} give $|\mathcal{W}(n_1, n_2, n_3, n_4)| \le 4 (b + 1) 2^{-\lfloor g_0 / 2 \rfloor}$. Meanwhile, by Cauchy--Schwarz and Parseval on $\mathbb{Z} / 2^\mu \mathbb{Z}$, $\sum_{h = 0}^{2^\mu - 1} |\widehat{g}_{\mu, \theta_2}(h)| \le 2^{\mu / 2}$, so the sum of $\prod_{\ell = 1}^4 |\widehat{g}_{\mu, \theta_2}(h_\ell)|$ over all $(h_1, h_2, h_3, h_4)$ is at most $(2^{\mu / 2})^4 = 2^{2 \mu}$. Hence $\mathcal{Q}_{\ne 0} \le 4 (b + 1) 2^{2 \mu} 2^{-\lfloor g_0 / 2 \rfloor}$, producing the first term of~\eqref{eq:60}.
+
+\emph{Part 2: Vanishing quadratic numerator $Q = 0$.} When $n_1 - n_2 - n_3 + n_4 = 0$, the constraint $h_1 - h_2 - h_3 + h_4 = -2^\mu (t_1 - t_2 - t_3 + t_4)$ determines $h_4$ uniquely from $(h_1, h_2, h_3)$ (if any $h_4 \in \{0, \dots, 2^\mu - 1\}$ exists at all), and the phase $\Phi_k$ is purely linear with slope (from~\eqref{eq:63} at $Q = 0$)
+\begin{equation}\label{eq:64}
+\beta = \frac{2 r_2 (n_1 - n_2)}{2^b} + \frac{2 r_1 (h_1 - h_3)}{2^\mu} + 2 r_1 (t_1 - t_3).
+\end{equation}
+The final summand $2 r_1 (t_1 - t_3)$ is an integer, so $\delta_{\mathbb{Z}}(\beta) = \delta_{\mathbb{Z}}(\beta_0)$ with $\beta_0 = 2 r_2 (n_1 - n_2) / 2^b + 2 r_1 (h_1 - h_3) / 2^\mu$. By \eqref{eq:25}, $|\mathcal{W}(n_1, n_2, n_3, n_4)| \le \min(1, (2^{m + 1} \delta_{\mathbb{Z}}(\beta_0))^{-1})$. Observe first the bound on the small perturbation term:
+\begin{equation}\label{eq:65}
+\left|\frac{2 r_2 (n_1 - n_2)}{2^b}\right| <
+\frac{2^{r + 1} \cdot 2^{\mu + 3 r + 1}}{2^{a + \mu}} = \frac{2^{4 r + 2}}{2^a} <
+\frac{1}{2 \cdot 2^\mu},
+\end{equation}
+since $a = m - \lfloor m / 8 \rfloor$, $\mu \le 0.165 m$, and $4 r + 3 \le 0.04 m + 3$ satisfy $\mu + 4 r + 3 < a$ for all $m \ge 16384$. Partition the $Q = 0$ quadruples into three disjoint subcases:
+
+\begin{itemize}
+\item \emph{Subcase 2a: $2 r_1 (h_1 - h_3) \not\equiv 0 \pmod{2^\mu}$.} Then $\delta_{\mathbb{Z}}(2 r_1 (h_1 - h_3) / 2^\mu) \ge 2^{-\mu}$, so \eqref{eq:65} and the triangle inequality imply $\delta_{\mathbb{Z}}(\beta_0) \ge 2^{-\mu - 1}$ and hence $|\mathcal{W}(n_1, n_2, n_3, n_4)| \le 2^{\mu - m}$. Using $|\widehat{g}_{\mu, \theta_2}(h_\ell)| \le 1$, Cauchy--Schwarz $\sum_{h_1, h_2} |\widehat{g}_{\mu, \theta_2}(h_1)| |\widehat{g}_{\mu, \theta_2}(h_2)| \le 2^\mu$, and at most $2^\mu$ choices for $h_3$ (with $h_4$ uniquely determined by $Q = 0$) bounds the Subcase 2a contribution by $2^{2 \mu} \cdot 2^{\mu - m} = 2^{3 \mu} / 2^m$, giving the second term of~\eqref{eq:60}.
+\item \emph{Subcase 2b: $2 r_1 (h_1 - h_3) \equiv 0 \pmod{2^\mu}$ and $|n_1 - n_2| \ge 2^w$, where $w = L + 6 r$.} Set $\kappa = v_2(r_1) + 1 \le r$ and factor $2 r_1 = 2^\kappa u_1$ with $u_1$ odd. The congruence $2 r_1 (h_1 - h_3) \equiv 0 \pmod{2^\mu}$ is equivalent to $h_3 \equiv h_1 \pmod{2^{\mu - \kappa}}$, so $h_3 = (h_1 + s 2^{\mu - \kappa}) \bmod 2^\mu$ ranges over at most $2^\kappa \le 2^r$ values of $s \in \{0, \dots, 2^\kappa - 1\}$ for each $h_1$. Moreover, $2 r_1 (h_1 - h_3) / 2^\mu \in \mathbb{Z}$, so by~\eqref{eq:65} and $r_2 \ge 1$,
+\begin{equation}\label{eq:66}
+\begin{aligned}
+\delta_{\mathbb{Z}}(\beta_0) &= \frac{2 r_2 |n_1 - n_2|}{2^b} \ge
+\frac{2 \cdot 2^{L + 6 r}}{2^{m + L + 3 r}} = 2^{3 r + 1 - m}, \\
+|\mathcal{W}(n_1, n_2, n_3, n_4)| &\le \frac{1}{4 \cdot 2^{3 r}} \le \frac{1}{2^{3 r}}.
+\end{aligned}
+\end{equation}
+
+Apply the elementary inequality
+\[
+\prod_{\ell = 1}^4 |\widehat{g}_{\mu, \theta_2}(h_\ell)| \le \frac{1}{2}\bigl(|\widehat{g}_{\mu, \theta_2}(h_1)|^2 |\widehat{g}_{\mu, \theta_2}(h_2)|^2 + |\widehat{g}_{\mu, \theta_2}(h_3)|^2 |\widehat{g}_{\mu, \theta_2}(h_4)|^2\bigr).
+\] For each fixed $s \in \{0, \dots, 2^\kappa - 1\}$, $(h_1, h_2)$ determines $(h_3, h_4)$ bijectively (among valid pairs), so Parseval's identity $\sum_{h = 0}^{2^\mu - 1} |\widehat{g}_{\mu, \theta_2}(h)|^2 = 1$ bounds the sum of the four-fold Fourier weight over all $(h_1, h_2)$ by $1$. Summing over the $2^\kappa \le 2^r$ values of $s$ and multiplying by $2^{-3 r}$ yields at most $2^r \cdot 2^{-3 r} = 2^{-2 r}$, giving the third term of~\eqref{eq:60}.
+\item \emph{Subcase 2c: $2 r_1 (h_1 - h_3) \equiv 0 \pmod{2^\mu}$ and $|n_1 - n_2| < 2^w$ ($w = L + 6 r$).} Bound $|\mathcal{W}(n_1, n_2, n_3, n_4)| \le 1$, and apply the same arithmetic-geometric mean splitting into halves of $|\widehat{g}_{\mu, \theta_2}(h_1)|^2 |\widehat{g}_{\mu, \theta_2}(h_2)|^2$ and $|\widehat{g}_{\mu, \theta_2}(h_3)|^2 |\widehat{g}_{\mu, \theta_2}(h_4)|^2$. Because $Q = 0$ implies $n_4 - n_3 = n_2 - n_1$, both $|n_2 - n_1| < 2^w$ and $|n_4 - n_3| < 2^w$ hold simultaneously. For fixed $h_1$ (and fixed $t_1, t_2$), the condition $|h_2 - (h_1 + 2^\mu (t_1 - t_2))| < 2^w$ restricts $h_2$ to an interval of length at most $2^{w + 1}$, where
+\begin{equation}\label{eq:67}
+\begin{aligned}
+\mu - (w + 1) &= \lfloor m / 8 \rfloor - 3 r - 1 \ge \frac{19}{200} m - 2 > \frac{2}{25} m, \\
+\left\lfloor \frac{\mu - (w + 1)}{2} \right\rfloor &\ge \frac{m}{25},
+\end{aligned}
+\end{equation}
+
+for all $m \ge 16384$ and $r \le \lfloor m / 100 \rfloor$. By Lemma~\ref{lem:2.1}(2) at window width $w + 1$ (or covering $(-2^w, 2^w)$ by two intervals of length $2^w$ and applying Lemma~\ref{lem:2.1}(2) directly at width $w$) together with $\sum_{h_1 = 0}^{2^\mu - 1} |\widehat{g}_{\mu, \theta_2}(h_1)|^2 = 1$ and the symmetric estimate in $(h_3, h_4)$, each of the $2^\kappa = 2^{v_2(r_1) + 1}$ shifts $s$ contributes at most
+\begin{equation}\label{eq:68}
+2 \exp\left(-\frac{4}{9} \left\lfloor \frac{\mu - (w + 1)}{2} \right\rfloor \theta_2^2\right) \le
+2 \exp\left(-\frac{4}{225} m \theta_2^2\right),
+\end{equation}
+
+using $(4 / 9)(1 / 25) = 4 / 225$. Summing over $s \in \{0, \dots, 2^{v_2(r_1) + 1} - 1\}$ yields $2 \cdot 2^{v_2(r_1) + 1} \exp(-(4 / 225) m \theta_2^2)$, producing the fourth term of~\eqref{eq:60}.
+\end{itemize}
+Combining Part 1 and Subcases 2a--2c proves \eqref{eq:60}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.1}]
+Averaging $2^{v_2(r_1) + 1}$ over all $r_1 \in \{1, \dots, 2^r - 1\}$ and grouping by the valuation $v = v_2(r_1) \in \{0, \dots, r - 1\}$ (with $2^{r - 1 - v}$ odd multiples $r_1 = 2^v u < 2^r$) gives
+\begin{equation}\label{eq:69}
+\frac{1}{2^r} \sum_{r_1 = 1}^{2^r - 1} 2^{v_2(r_1) + 1} =
+\frac{1}{2^r} \sum_{v = 0}^{r - 1} 2^{r - 1 - v} \cdot 2^{v + 1} = r.
+\end{equation}
+Now assume $m \ge 16384$, $18 \le r \le \lfloor m / 100 \rfloor$, $P < 2^{\lfloor m / 100 \rfloor}$, and $\theta_2 \in [-1 / 2, 1 / 2]$, and combine Lemma~\ref{lem:4.1}, Lemma~\ref{lem:4.2}, Lemma~\ref{lem:4.3}, and~\eqref{eq:69} at $a = m - \lfloor m / 8 \rfloor$, $L = \lfloor m / 100 \rfloor$, $\mu = \lfloor m / 8 \rfloor + L + 3 r$, and $T = 2^{3 r}$:
+
+\begin{enumerate}
+\item In \eqref{eq:52} and~\eqref{eq:59}, the unsmoothed and approximation terms contribute at most $(148 + 128 \cdot 456) 2^{-r} + 840 \cdot 2^{r - \lfloor m / 8 \rfloor} + 512 \cdot 2^{r - a} \le 2^{17} \cdot 2^{-r}$, since $2 r \le m / 50 < \lfloor m / 8 \rfloor < a$.
+\item In \eqref{eq:60}, $(4 + 6 r)^4 \le (7 r)^4$ for $r \ge 18$. Since $\mu \le 0.165 m$, one has $2 \mu - \lfloor (m - \lfloor m / 6 \rfloor) / 2 \rfloor \le 0.33 m - 0.416 m + 2 < -0.08 m$ and $3 \mu - m \le -0.505 m$, so the first two terms inside \eqref{eq:60} are exponentially smaller than $2^{-2 r}$ (as $2 r \le 0.02 m$), while $(7 r)^4 \cdot 2^{-2 r} \le 2^{-r}$ for all $r \ge 18$.
+\item Using \eqref{eq:69}, averaging the fourth term of~\eqref{eq:60} over $1 \le r_1, r_2 < 2^r$ yields at most
+\[
+128 \cdot 2 (7 r)^4 r \exp\bigl(-(4 / 225) m \theta_2^2\bigr) = 256 \cdot 7^4 r^5 \exp\bigl(-(4 / 225) m \theta_2^2\bigr).
+\]
+\end{enumerate}
+Put $U = m \theta_2^2 \ge 0$; since $|\theta_2| \le 1 / 2$, one has $U \le m / 4$. Consider three exhaustive cases:
+
+\begin{itemize}
+\item \emph{Case A: $m < 16384$.} Then $1 + U \le 1 + 16383 / 4 < 4097$, so the trivial bound $|S_{m, P}(\theta_1, \theta_2)| \le 1$ gives $|S_{m, P}(\theta_1, \theta_2)| \le 4097^2 / (1 + U)^2$.
+\item \emph{Case B: $m \ge 16384$ and $U < 2$.} Then $(1 + U)^2 < 9 < C_0$, and $|S_{m, P}| \le 1 \le C_0 / (1 + U)^2$.
+\item \emph{Case C: $m \ge 16384$ and $U \ge 2$.} Set $k_0 = \lfloor \log_2 \lceil U \rceil \rfloor \ge 1$, $r_0 = k_0 + 1$, and $r = 9 r_0 \ge 18$, so that $U \le 2^{r_0}$ and $2^{k_0} \le 2 U$. Putting $k_m = \lfloor \log_2 m \rfloor \ge 14$, since $U \le m / 4$ and $m + 1 \le 2^{k_m + 1}$ one has $\lceil U \rceil < U + 1 \le (2^{k_m + 1} - 1) / 4 + 1 = 2^{k_m - 1} + 3 / 4 < 2^{k_m}$, whence $k_0 \le k_m - 1$, $r_0 \le k_m$, and $100 r \le 900 k_m \le 2^{k_m} \le m$ (as $900 \cdot 14 = 12600 \le 2^{14}$), so $r \le \lfloor m / 100 \rfloor$. Now $2^{-r} = 2^{-9 r_0} \le U^{-9} \le U^{-8}$ and $r_0^5 = (k_0 + 1)^5 \le 2^{25} \cdot 2^{k_0} \le 2^{26} U$, while $x^9 e^{-x} \le 9!$ at $x = (4 / 225) U > 0$ gives $\exp(-(4 / 225) U) \le 9! \, (225 / 4)^9 U^{-9}$. Therefore $256 \cdot 7^4 r^5 \exp(-(4 / 225) U) \le \frac{1}{2} K_{\mathrm{near}} U^{-8}$ with $K_{\mathrm{near}} = 256 \cdot 2 \cdot 7^4 \cdot 9^5 \cdot 2^{26} \cdot 9! \, (225 / 4)^9 = 2^{35} \cdot 7^4 \cdot 9^5 \cdot 9! \, (225 / 4)^9$, and hence $|S_{m, P}(\theta_1, \theta_2)|^4 \le (2^{50} + K_{\mathrm{near}}) U^{-8}$. Since $1 + U \le 2 U$ and $1 \le 2^{50} + K_{\mathrm{near}}$, taking fourth roots yields $|S_{m, P}(\theta_1, \theta_2)| \le 4 (2^{50} + K_{\mathrm{near}})^{1/4} / (1 + U)^2 \le C_4 / (1 + U)^2$ with $C_4 = 2^8 (2^{50} + K_{\mathrm{near}})$.
+\end{itemize}
+Taking $C_0 = \max(4097^2, C_4) = C_4$ (as $C_4 > 2^{58} > 4097^2$) completes the proof of Theorem~\ref{thm:1.1}.
+\end{proof}
+
+\section{Odd-Harmonic Centered-Bit Correlations and Proof of Theorem~\ref{thm:1.2}}\label{sec:moments}
+
+\subsection{Joint Decorrelation of Centered Binary Digits of $k$ and $k^2$}\label{subsec:decorr}
+
+For $j, N \in \mathbb{N}$, define the centered binary digit
+\begin{equation}\label{eq:70}
+\xi_j(N) = 2 b_j(N) - 1 \in \{-1, +1\},
+\end{equation}
+so that $\xi_j(N)^2 = 1$ and $B(N) = \frac{1}{2} m + \frac{1}{2} \sum_{j = 0}^{m - 1} \xi_j(N)$ for every $0 \le N < 2^m$. Observe that $\xi_j(N) = \sigma(N / 2^j)$, where $\sigma(y) = 2 (\lfloor y \rfloor \bmod 2) - 1$ is the $2$-periodic square wave of Section~\ref{subsec:fejer}. For integers $m \ge 2 g$, exclude three narrow buffer zones of width $g$ (around $0$, around the middle bit $m$, and around the top bit $2 m$) by setting
+\begin{equation}\label{eq:71}
+\begin{aligned}
+\mathcal{I}_{m, g} &= \{g, g + 1, \dots, m - 1\}, \\
+\mathcal{J}_{m, g} &= \{g, \dots, m - g - 1\} \cup \{m + g, \dots, 2 m - g - 1\}.
+\end{aligned}
+\end{equation}
+Notice that $|\mathcal{I}_{m, g}| = m - g$ and $|\mathcal{J}_{m, g}| = 2 m - 4 g$.
+
+\begin{lemma}[Joint centered-bit correlation bound]\label{lem:5.1}
+Let $m, g, r, K, P \in \mathbb{N}$ satisfy $r \ge 1$, $3 r + K + 2 \le g$, $2 g \le m$, and $P < 2^K$. For any subsets $S_1 \subseteq \mathcal{I}_{m, g}$ and $S_2 \subseteq \mathcal{J}_{m, g}$ with $S_1 \cup S_2 \ne \emptyset$, set $d = |S_1| + |S_2|$. Then
+\begin{equation}\label{eq:72}
+\begin{aligned}
+\Biggl|\frac{1}{2^m} \sum_{k = 0}^{2^m - 1}
+\Biggl(\prod_{i \in S_1} \xi_i(k)\Biggr)
+&\Biggl(\prod_{j \in S_2} \xi_j\bigl((P 2^m + k)^2\bigr)\Biggr)\Biggr| \\
+&\le \frac{97 d}{2^r} + 4 (2 m + 1) (4 + 4 r)^d 2^{-\lfloor g / 2 \rfloor}.
+\end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+First suppose $S_2 = \emptyset$, so $S_1 \ne \emptyset$. Let $i_* = \max S_1 \in \{g, \dots, m - 1\}$. The involution $k \mapsto k \oplus 2^{i_*}$ on $\{0, \dots, 2^m - 1\}$ flips $\xi_{i_*}(k)$ and leaves $\xi_i(k)$ invariant for every $i \in S_1 \setminus \{i_*\}$, so the left-hand side of~\eqref{eq:72} is identically $0$.
+
+Assume therefore that $S_2 \ne \emptyset$. Replace every factor $\xi_i(k) = \sigma(k / 2^i)$ ($i \in S_1$) and $\xi_j((P 2^m + k)^2) = \sigma((P 2^m + k)^2 / 2^j)$ ($j \in S_2$) by its odd-harmonic Fej\'er smoothing $\widetilde{\sigma}_{2^{2 r + 1}}$ from~\eqref{eq:40} (taking smoothing exponent $2 r + 1$):
+
+\begin{itemize}
+\item For each $i \in S_1$, since $i \ge g > r$, the set of $k < 2^m$ with $\delta_{\mathbb{Z}}(k / 2^i) < 2^{-r}$ has cardinality at most $2 \cdot 2^{m - r}$, while outside that set one has $|\widetilde{\sigma}_{2^{2 r + 1}}(k / 2^i) - \xi_i(k)| \le (2^{2 r} \cdot 2^{-r})^{-1} = 2^{-r}$.
+\item For each $j \in S_2 \cap [g, m - g)$, since $j \ge g \ge 3 r$, Lemma~\ref{lem:3.2}(1) shows that $\delta_{\mathbb{Z}}((P 2^m + k)^2 / 2^j) < 2^{-r}$ holds for at most $17 \cdot 2^{m - r}$ values of $k < 2^m$.
+\item For each $j \in S_2 \cap [m + g, 2 m - g)$, since $g \ge 2 r + K + 2$, Lemma~\ref{lem:3.2}(3) shows that $\delta_{\mathbb{Z}}((P 2^m + k)^2 / 2^j) < 2^{-r}$ holds for at most $48 \cdot 2^{m - r}$ values of $k < 2^m$.
+\end{itemize}
+In every case the exceptional set for a single factor has size at most $48 \cdot 2^{m - r}$ (contributing at most $2 \cdot 48 \cdot 2^{-r} = 96 \cdot 2^{-r}$), and on its complement the pointwise approximation error is at most $2^{-r}$. Telescoping across all $d = |S_1| + |S_2|$ unit-bounded factors incurs total error at most $(96 + 1) d \cdot 2^{-r} = 97 d \cdot 2^{-r}$.
+
+Now expand all $d$ smoothed factors via~\eqref{eq:40}: each factor ranges over odd harmonics $h$ with $|h| < 2^{2 r + 1}$ and coefficient $L^1$ norm at most $2 + 2 (2 r + 1) = 4 + 4 r$. Thus the smoothed average is bounded by $(4 + 4 r)^d$ times the maximum, over all choices of odd integers $(h_i^{(1)})_{i \in S_1}$ and $(h_j^{(2)})_{j \in S_2}$ with $|h| < 2^{2 r + 1}$, of
+\begin{equation}\label{eq:73}
+\left|\frac{1}{2^m} \sum_{k = 0}^{2^m - 1}
+e\left(\sum_{j \in S_2} \frac{h_j^{(2)} (P 2^m + k)^2}{2^{j + 1}} +
+\sum_{i \in S_1} \frac{h_i^{(1)} k}{2^{i + 1}}\right)\right|.
+\end{equation}
+Let $j_* = \max S_2 \in \mathcal{J}_{m, g}$, and put the quadratic coefficient of $k^2$ over the common denominator $2^{j_* + 1}$:
+\begin{equation}\label{eq:74}
+\sum_{j \in S_2} \frac{h_j^{(2)}}{2^{j + 1}} = \frac{H_*}{2^{j_* + 1}}, \qquad
+H_* = h_{j_*}^{(2)} + \sum_{j \in S_2 \setminus \{j_*\}} h_j^{(2)} 2^{j_* - j}.
+\end{equation}
+Because $h_{j_*}^{(2)}$ is odd and every term in the sum over $j < j_*$ is even ($j_* - j \ge 1$), the numerator $H_*$ is strictly odd. (This is the exact algebraic benefit of the odd-harmonic expansion~\eqref{eq:40}: not only is $H_* \ne 0$, its $2$-adic valuation equals $0$, so no cancellation among distinct bit positions can reduce the denominator $2^{j_* + 1}$.) Expand $(P 2^m + k)^2 = k^2 + 2 P 2^m k + P^2 2^{2 m}$ to rewrite \eqref{eq:73} as $|W_m(H_*, j_*; \beta, \gamma)|$ with $j_* \in [g, m - g) \cup [m + g, 2 m - g)$:
+
+\begin{itemize}
+\item If $g \le j_* < m - g$, then $j_* \le m$, so Lemma~\ref{lem:3.1}(1) yields $|W_m|^2 \le 3 \cdot 2^{-j_*} + 4 (j_* + 1) 2^{-m} \le 3 \cdot 2^{-g} + 4 (2 m + 1) 2^{-g} \le 16 (2 m + 1)^2 2^{-2 \lfloor g / 2 \rfloor}$.
+\item If $m + g \le j_* < 2 m - g$, then $j_* > m$ and $j_* - 2 m \le -g$, so Lemma~\ref{lem:3.1}(2) yields $|W_m|^2 \le 10 (j_* + 1) 2^{j_* - 2 m} \le 10 (2 m + 1) 2^{-g} \le 16 (2 m + 1)^2 2^{-2 \lfloor g / 2 \rfloor}$ (using $2 m + 1 \ge 5$).
+\end{itemize}
+Taking square roots bounds \eqref{eq:73} by $4 (2 m + 1) 2^{-\lfloor g / 2 \rfloor}$ in both zones, completing the proof of~\eqref{eq:72}.
+\end{proof}
+
+\subsection{Wick Pairing Asymptotics and Prefix-Block Joint Moments}\label{subsec:wick}
+
+Given a finite set $A$ and integer $q \ge 0$, assign to each tuple $\alpha : \{1, \dots, q\} \to A$ its odd-multiplicity support
+\[
+\mathcal{O}_A(\alpha) = \bigl\{a \in A : |\{u \in \{1, \dots, q\} : \alpha(u) = a\}| \text{ is odd}\bigr\}.
+\] Since $\xi_a^2 = 1$, every product translates into $\prod_{u = 1}^q \xi_{\alpha(u)} = \prod_{a \in \mathcal{O}_A(\alpha)} \xi_a$. Denote by $E(A, q) = |\{\alpha \in A^q : \mathcal{O}_A(\alpha) = \emptyset\}|$ the number of tuples in which every element of $A$ occurs an even number of times. By parity of $q = \sum_{a \in A} \mathrm{mult}_a(\alpha)$, one has $E(A, 2 \ell + 1) = 0$ for every $\ell \ge 0$.
+
+\begin{lemma}[Wick pairing asymptotic for even-multiplicity tuples]\label{lem:5.2}
+For every integer $\ell \ge 0$, there exists an explicit constant $C_\ell \ge 0$ such that for every nonempty finite set $A$,
+\begin{equation}\label{eq:75}
+\bigl|E(A, 2 \ell) - \mathfrak{m}_{2 \ell} |A|^\ell\bigr| \le C_\ell |A|^{\ell - 1},
+\end{equation}
+where $\ell - 1$ is interpreted in $\mathbb{N}$ (so $C_0 = 0$ at $\ell = 0$, as $E(A, 0) = 1 = \mathfrak{m}_0$).
+\end{lemma}
+
+\begin{proof}
+Induct on $\ell$. For $\ell = 0$, $E(A, 0) = 1 = \mathfrak{m}_0 |A|^0$, so $C_0 = 0$. Assume \eqref{eq:75} holds for $\ell$ with constant $C_\ell$, and consider $q = 2 \ell + 2$ on a finite set $A$ with $N = |A| \ge 1$. For every even-multiplicity tuple $\alpha \in A^{2 \ell + 2}$, the final value $a_* = \alpha(2 \ell + 2)$ has positive even multiplicity $2 s \ge 2$, and therefore equals $\alpha(u)$ for either a unique index $u \in \{1, \dots, 2 \ell + 1\}$ (when $\mathrm{mult}_{a_*}(\alpha) = 2$) or at least three indices in $\{1, \dots, 2 \ell + 1\}$ (when $\mathrm{mult}_{a_*}(\alpha) \ge 4$).
+
+\begin{itemize}
+\item \emph{Strict-pair contribution ($\mathrm{mult}_{a_*}(\alpha) = 2$).} There are $2 \ell + 1$ choices for the partner position $u \in \{1, \dots, 2 \ell + 1\}$, $N$ choices for $a_* \in A$, and deleting positions $u$ and $2 \ell + 2$ leaves an even-multiplicity tuple in $(A \setminus \{a_*\})^{2 \ell}$. Hence the number of tuples with $\mathrm{mult}_{a_*}(\alpha) = 2$ is exactly $(2 \ell + 1) N \cdot E(A \setminus \{a_*\}, 2 \ell)$ (for $N = 1$, $E(\emptyset, 2 \ell) = 0$ if $\ell \ge 1$ and $1$ if $\ell = 0$, both compatible with~\eqref{eq:75}). For $N \ge 2$, the induction hypothesis gives $|E(A \setminus \{a_*\}, 2 \ell) - \mathfrak{m}_{2 \ell} (N - 1)^\ell| \le C_\ell (N - 1)^{\ell - 1} \le C_\ell N^{\ell - 1}$, and $|(N - 1)^\ell - N^\ell| \le 2^\ell N^{\ell - 1}$; recalling $\mathfrak{m}_{2 \ell + 2} = (2 \ell + 1) \mathfrak{m}_{2 \ell}$, this matches $\mathfrak{m}_{2 \ell + 2} N^{\ell + 1}$ up to $(2 \ell + 1)(C_\ell + 2^\ell \mathfrak{m}_{2 \ell}) N^\ell$.
+\item \emph{Higher-collision contribution ($\mathrm{mult}_{a_*}(\alpha) \ge 4$).} Every such tuple has a least index $u_1 \in \{1, \dots, 2 \ell + 1\}$ with $\alpha(u_1) = a_*$, and deleting $u_1$ and $2 \ell + 2$ yields an even-multiplicity tuple $\beta \in A^{2 \ell}$ in which $a_*$ still appears at least twice; in particular, every element of the support $S(\beta) \subseteq A$ occurs at least twice in $\beta$, so $|S(\beta)| \le \ell$, and $a_*$ must be chosen from $S(\beta)$ (not all of $A$). More directly, any even-multiplicity tuple $\alpha \in A^{2 \ell + 2}$ with $\mathrm{mult}_{a_*}(\alpha) \ge 4$ has total support size $|S(\alpha)| \le \ell$ (since $a_*$ uses at least $4$ coordinates and every other element of $S(\alpha)$ uses at least $2$ coordinates, giving $4 + 2 (|S(\alpha)| - 1) \le 2 \ell + 2$, i.e., $|S(\alpha)| \le \ell$). Equivalently, fixing a partner $u_1 \in \{1, \dots, 2 \ell + 1\}$, the remaining tuple $\beta \in A^{2 \ell}$ is even-multiplicity (at most $E(A, 2 \ell)$ choices) and $a_* \in S(\beta)$ has at most $\ell$ choices; counting directly via $\binom{N}{\le \ell}$ subsets of size $\le \ell$ and surjections gives at most $(2 \ell + 1)^2 (\ell + 1)^{2 \ell} N^\ell$ tuples.
+\end{itemize}
+Combining both estimates proves \eqref{eq:75} for $\ell + 1$ with $C_{\ell + 1} = (2 \ell + 1) (C_\ell + 2^\ell \mathfrak{m}_{2 \ell} + (2 \ell + 1)(\ell + 1)^{2 \ell})$.
+\end{proof}
+
+\begin{lemma}[Bulk and full prefix-block joint Gaussian moments]\label{lem:5.3}
+Let $p, q \in \mathbb{N}$.
+\begin{enumerate}
+\item There exists $C_{p, q} > 0$ such that for all integers $m \ge 64$, $K \ge 0$, $0 \le P < 2^K$, and $r \in [(p + q + 3)(\lfloor \log_2 m \rfloor + 1), (2 p + 2 q + 4)(\lfloor \log_2 m \rfloor + 1)]$ with $g = 6 r + K + 4$ satisfying $2 g + 2 \le m$,
+\begin{equation}\label{eq:76}
+\begin{aligned}
+\Biggl|\frac{1}{2^m} \sum_{k = 0}^{2^m - 1}
+\Biggl(\frac{\sum_{i \in \mathcal{I}_{m, g}} \xi_i(k)}{\sqrt{m}}\Biggr)^p
+\Biggl(\frac{\sum_{j \in \mathcal{J}_{m, g}} \xi_j((P 2^m + k)^2)}{\sqrt{2 m}}\Biggr)^q
+&- \mathfrak{m}_p \mathfrak{m}_q\Biggr| \\
+&\le C_{p, q} \frac{g}{m}.
+\end{aligned}
+\end{equation}
+\item For every $\varepsilon > 0$, there exists $m_0 \ge 64$ such that for all integers $m \ge m_0$, $0 \le K \le 2 (p + q + 4)(\lfloor \log_2 m \rfloor + 1)$, $0 \le P < 2^K$, and every real $L \ge m / 2$ satisfying $|L - m| \le K + 4$,
+\begin{equation}\label{eq:77}
+\left|\frac{1}{2^m} \sum_{k = 0}^{2^m - 1}
+\left(\frac{B(P 2^m + k) - L / 2}{\sqrt{L} / 2}\right)^p
+\left(\frac{B((P 2^m + k)^2) - L}{\sqrt{L} / \sqrt{2}}\right)^q -
+\mathfrak{m}_p \mathfrak{m}_q\right| < \varepsilon.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Expand the $p$-th and $q$-th powers in~\eqref{eq:76} over all pairs of tuples $(\alpha, \beta) \in \mathcal{I}_{m, g}^p \times \mathcal{J}_{m, g}^q$, and replace the two products of centered digits by $\prod_{i \in S_1} \xi_i(k) \prod_{j \in S_2} \xi_j((P 2^m + k)^2)$ with $S_1 = \mathcal{O}_{\mathcal{I}_{m, g}}(\alpha)$ and $S_2 = \mathcal{O}_{\mathcal{J}_{m, g}}(\beta)$.
+
+\begin{itemize}
+\item When $(S_1, S_2) = (\emptyset, \emptyset)$, the inner average over $k$ equals $1$. The number of such pairs is $E(\mathcal{I}_{m, g}, p) E(\mathcal{J}_{m, g}, q)$, normalized by $m^{p / 2} (2 m)^{q / 2}$. If $p$ or $q$ is odd, both $E(\mathcal{I}_{m, g}, p) E(\mathcal{J}_{m, g}, q)$ and $\mathfrak{m}_p \mathfrak{m}_q$ vanish. If $p = 2 \ell_1$ and $q = 2 \ell_2$ are both even, Lemma~\ref{lem:5.2} with $|\mathcal{I}_{m, g}| = m - g \ge 1$ and $|\mathcal{J}_{m, g}| = 2 m - 4 g \ge 1$ gives $E(\mathcal{I}_{m, g}, 2 \ell_1) / m^{\ell_1} = \mathfrak{m}_{2 \ell_1} (1 - g / m)^{\ell_1} + O_p(m^{-1})$ and $E(\mathcal{J}_{m, g}, 2 \ell_2) / (2 m)^{\ell_2} = \mathfrak{m}_{2 \ell_2} (1 - 2 g / m)^{\ell_2} + O_q(m^{-1})$, whose product differs from $\mathfrak{m}_p \mathfrak{m}_q$ by $O_{p, q}(g / m)$.
+\item When $S_1 \cup S_2 \ne \emptyset$, there are at most $m^p (2 m)^q = 2^q m^{p + q}$ pairs $(\alpha, \beta)$, and each has $|S_1| + |S_2| \le p + q$. Since $g = 6 r + K + 4 \ge 3 r + K + 2$, Lemma~\ref{lem:5.1} applies to each pair; moreover $2^r \ge m^{p + q + 3}$ (as $r \ge (p + q + 3)(\lfloor \log_2 m \rfloor + 1)$) and $2^{\lfloor g / 2 \rfloor} \ge 2^{3 r} \ge m^{3 (p + q + 3)}$, while $(4 + 4 r)^{p + q} = O_{p, q}((\log m)^{p + q}) = O_{p, q}(m^{p + q})$. Multiplying \eqref{eq:72} by $2^q m^{(p + q) / 2}$ therefore leaves an error $O_{p, q}(m^{-1}) \le O_{p, q}(g / m)$.
+
+Combining both contributions yields \eqref{eq:76}.
+\end{itemize}
+
+(2) Set $d = p + q$, $r = (2 d + 3)(\lfloor \log_2 m \rfloor + 1)$, and $g = 6 r + K + 4$, which satisfies $g = O_{p, q}(\log m)$ under $K \le 2 (d + 4)(\lfloor \log_2 m \rfloor + 1)$ and controls both $(p, q)$ and the even moments $(2 d, 0)$ and $(0, 2 d)$. Compare the normalized variables
+\[
+X(k) = \frac{B(P 2^m + k) - L / 2}{\sqrt{L} / 2}, \qquad Y(k) = \frac{B((P 2^m + k)^2) - L}{\sqrt{L} / \sqrt{2}}
+\]
+with $\widetilde{X}(k) = \sqrt{m / L}\,X_{\mathrm{bulk}}(k)$ and $\widetilde{Y}(k) = \sqrt{m / L}\,Y_{\mathrm{bulk}}(k)$, where we write $X_{\mathrm{bulk}}(k) = m^{-1/2} \sum_{i \in \mathcal{I}_{m, g}} \xi_i(k)$ and $Y_{\mathrm{bulk}}(k) = (2 m)^{-1/2} \sum_{j \in \mathcal{J}_{m, g}} \xi_j((P 2^m + k)^2)$:
+
+\begin{itemize}
+\item For $P 2^m + k$ with $P < 2^K$ and $k < 2^m$, one has $P 2^m + k < 2^{m + K}$, so $2 B(P 2^m + k) - m = 2 B(P) + \sum_{i = 0}^{m - 1} \xi_i(k)$ differs from $\sum_{i \in \mathcal{I}_{m, g}} \xi_i(k)$ by at most $2 K + g$, and $|m - L| \le K + 4$, hence $|X(k) - \widetilde{X}(k)| \le (2 K + g + K + 4) / \sqrt{L} \le 4 g / \sqrt{L} = \delta_m$.
+\item For $(P 2^m + k)^2 < 2^{2 m + 2 K}$, one has $2 B((P 2^m + k)^2) - 2 m$ differing from $\sum_{j \in \mathcal{J}_{m, g}} \xi_j((P 2^m + k)^2)$ by at most $2 (2 K) + 4 g$ (from the $4 g$ omitted bits in $[0, 2 m) \setminus \mathcal{J}_{m, g}$ and the at most $2 K$ top bits in $[2 m, 2 m + 2 K)$), and $|2 m - 2 L| \le 2 (K + 4)$, hence $|Y(k) - \widetilde{Y}(k)| \le (4 K + 4 g + 2 K + 8) / \sqrt{2 L} \le 4 \sqrt{2} g / \sqrt{L}$.
+\end{itemize}
+Notice that $\delta_m = O_{p, q}((\log m) / \sqrt{m}) \to 0$ as $m \to \infty$ (since $L \ge m / 2$). Apply the elementary pointwise polynomial perturbation bound: whenever $|x_1 - x_2| \le \delta \le 1$ and $|y_1 - y_2| \le \delta \le 1$,
+\begin{equation}\label{eq:78}
+\bigl|x_1^p y_1^q - x_2^p y_2^q\bigr| \le
+(p + q) 6^{p + q} \delta \bigl(1 + x_2^{2 (p + q)} + y_2^{2 (p + q)}\bigr).
+\end{equation}
+Averaging \eqref{eq:78} over $k \in \{0, \dots, 2^m - 1\}$ and applying part 1 to the even moments $(2 d, 0)$ and $(0, 2 d)$ shows that $2^{-m} \sum_k (1 + \widetilde{X}(k)^{2 d} + \widetilde{Y}(k)^{2 d})$ is uniformly bounded by $O_{p, q}(1)$ (since $m / L \le 2$), so the average difference between $X(k)^p Y(k)^q$ and the rescaled product $(m / L)^{(p + q) / 2} X_{\mathrm{bulk}}(k)^p Y_{\mathrm{bulk}}(k)^q$ has size $O_{p, q}((\log m) / \sqrt{m}) \to 0$. Finally, $|\sqrt{m / L} - 1| \le |m - L| / L \le 2 (K + 4) / m \to 0$ and the bulk moment in~\eqref{eq:76} converges to $\mathfrak{m}_p \mathfrak{m}_q$ with error $O_{p, q}((\log m) / m) \to 0$, proving \eqref{eq:77} for $m \ge m_0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.2}]
+Fix $r, s \in \mathbb{N}$ and $\varepsilon > 0$; put $d = r + s$ and $M_* = \mathfrak{m}_r \mathfrak{m}_s$. Invoke Lemma~\ref{lem:5.3}(2) with $(p, q) = (r, s)$ and tolerance $\varepsilon / 4$ to obtain $m_0 \ge 64$. For large $n \ge 4$, let $M = \lfloor \log_2(n + 1) \rfloor$, $L = L(n) = (\log n) / (\log 2)$, and $K = (d + 3)(\lfloor \log_2 M \rfloor + 1)$. Since $2^{M - 1} \le n < n + 1 < 2^{M + 1}$, one has $M - 1 \le L \le M + 1$ and $2^K \ge M^{d + 2}$. By \eqref{eq:23}, writing $f(k)$ for the summand of~\eqref{eq:11},
+\begin{equation}\label{eq:79}
+\begin{aligned}
+\mu_{r, s}(n) - M_* &= \frac{1}{n} \sum_{m \in \mathcal{B}(M + 1, n + 1)} \sum_{k = 0}^{2^m - 1}
+\bigl(f(P(n + 1, m) 2^m + k) - M_*\bigr) \\
+&\quad - \frac{f(0) - M_*}{n}.
+\end{aligned}
+\end{equation}
+Partition $\mathcal{B}(M + 1, n + 1)$ into $E_1 = \{m \in \mathcal{B}(M + 1, n + 1) : m \ge M - K\}$ and $E_2 = \{m \in \mathcal{B}(M + 1, n + 1) : m < M - K\}$:
+
+\begin{itemize}
+\item \emph{Main blocks $m \in E_1$.} For $M$ sufficiently large, every $m \in E_1$ satisfies $m \ge m_0$, $m \ge M / 2$, $K + 1 \le 2 (d + 4)(\lfloor \log_2 m \rfloor + 1)$, $P(n + 1, m) < 2^{K + 1}$ by~\eqref{eq:24}, $L \ge m / 2$, and $|L - m| \le K + 2 \le (K + 1) + 4$. Thus \eqref{eq:77} (applied with prefix bound $K + 1$) gives $|\sum_{k = 0}^{2^m - 1} (f(P(n + 1, m) 2^m + k) - M_*)| \le (\varepsilon / 4) 2^m$. Summing over $m \in E_1$ and using $\sum_{m \in E_1} 2^m \le n + 1 \le 2 n$ bounds the $E_1$ contribution to~\eqref{eq:79} by $\varepsilon / 2$.
+\item \emph{Tail blocks $m \in E_2$ and $k = 0$.} For every $0 \le k < 2^{M + 1}$, one has $B(k) \le M + 1$ and $B(k^2) \le 2 M + 2$, and since $L \ge 1$ and $L \le 2 M$ one obtains the crude pointwise bound $|f(k) - M_*| \le (16^d + M_*) M^d$. Since $\sum_{m \in E_2} 2^m \le 2^{M - K}$ and $n \ge 2^{M - 1}$, one has $n^{-1} \sum_{m \in E_2} 2^m \le 2 \cdot 2^{-K} \le 2 M^{-(d + 2)}$, so the $E_2$ contribution is at most $2 (16^d + M_*) / M < \varepsilon / 8$ for large $M$, and the single $k = 0$ term satisfies $n^{-1} |f(0) - M_*| \le 2 (16^d + M_*) / M < \varepsilon / 8$.
+\end{itemize}
+Thus $|\mu_{r, s}(n) - M_*| < \varepsilon / 2 + \varepsilon / 8 + \varepsilon / 8 < \varepsilon$ for all sufficiently large $n$, proving \eqref{eq:13}.
+\end{proof}
+
+\section{Central Characteristic Function and Proof of Theorem~\ref{thm:1.3}}\label{sec:llt}
+
+\subsection{Central Fourier Convergence on Dyadic Prefix Blocks}\label{subsec:central-cf}
+
+From the prefix-block joint moment theorem (Lemma~\ref{lem:5.3}(2)), the characteristic function of the difference $B((P 2^m + k)^2) - 2 B(P 2^m + k)$ at the central scale $\theta = u / \sqrt{m}$ follows by finite Taylor expansion with explicit integral remainders. First record the two elementary Taylor bounds:
+
+\begin{enumerate}
+\item For every integer $N \ge 0$ and every $x \in \mathbb{R}$, by induction on $N$ via the fundamental theorem of calculus applied to $g_n(s) = e^{i s} - \sum_{j = 0}^n (i s)^j / j!$ (whose derivative is $i g_{n - 1}(s)$, for $s \ge 0$, with $s < 0$ obtained by complex conjugation),
+\begin{equation}\label{eq:80}
+\left|e^{i x} - \sum_{j = 0}^{N - 1} \frac{(i x)^j}{j!}\right| \le \frac{|x|^N}{N!}.
+\end{equation}
+\item Similarly, for every integer $N \ge 0$ and every real $y \ge 0$, differentiating $h_N(s) = e^{-s} - \sum_{\ell = 0}^N (-s)^\ell / \ell!$ yields
+\begin{equation}\label{eq:81}
+\left|e^{-y} - \sum_{\ell = 0}^{N - 1} \frac{(-y)^\ell}{\ell!}\right| \le \frac{y^N}{N!}.
+\end{equation}
+\end{enumerate}
+Next record the Gaussian binomial convolution identity matching the linear combination $Z = -X + 2^{-1/2} Y$ of independent standard Gaussians, whose variance is $(-1)^2 + (2^{-1/2})^2 = 3 / 2$: for every integer $j \ge 0$,
+\begin{equation}\label{eq:82}
+\sum_{a = 0}^j \binom{j}{a} (-1)^a (\sqrt{2})^{-(j - a)} \mathfrak{m}_a \mathfrak{m}_{j - a} =
+\begin{cases}
+(3 / 2)^\ell \mathfrak{m}_{2 \ell} & \text{if } j = 2 \ell, \\
+0 & \text{if } j = 2 \ell + 1.
+\end{cases}
+\end{equation}
+Indeed, when $j$ is odd, for every $0 \le a \le j$ either $a$ or $j - a$ is odd, so $\mathfrak{m}_a \mathfrak{m}_{j - a} = 0$. When $j = 2 \ell$ is even, only even indices $a = 2 b$ ($0 \le b \le \ell$) survive; substituting $\mathfrak{m}_{2 c} = (2 c)! / (2^c c!)$ (verified by induction on $c$) transforms the $(a = 2 b)$-term into
+\[
+\begin{aligned}
+\binom{2 \ell}{2 b} (-1)^{2 b} 2^{-(\ell - b)} \frac{(2 b)!}{2^b b!}
+\frac{(2 \ell - 2 b)!}{2^{\ell - b} (\ell - b)!}
+&= \frac{(2 \ell)!}{2^\ell \ell!} \binom{\ell}{b} \left(\frac{1}{2}\right)^{\ell - b} \\
+&= \mathfrak{m}_{2 \ell} \binom{\ell}{b} 1^b \left(\frac{1}{2}\right)^{\ell - b},
+\end{aligned}
+\]
+and summing over $b = 0, \dots, \ell$ by the binomial theorem yields $\mathfrak{m}_{2 \ell} (1 + 1 / 2)^\ell = (3 / 2)^\ell \mathfrak{m}_{2 \ell}$.
+
+\begin{lemma}[Uniform central characteristic-function limit on prefix blocks]\label{lem:6.1}
+For every real $A > 0$, every integer $K \ge 0$, and every $\varepsilon > 0$, there exists an integer $m_0 \ge 1$ such that for all integers $m \ge m_0$, all $0 \le P < 2^K$, and all $u \in [-A, A]$,
+\begin{equation}\label{eq:83}
+\left|S_{m, P}\left(-\frac{2 u}{\sqrt{m}}, \frac{u}{\sqrt{m}}\right) -
+\exp(-3 \pi^2 u^2)\right| < \varepsilon.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $B(N) - m / 2 = (\sqrt{m} / 2) X(N)$ and $B(N^2) - m = (\sqrt{m} / \sqrt{2}) Y(N)$ with $X(N) = (B(N) - m / 2) / (\sqrt{m} / 2)$ and $Y(N) = (B(N^2) - m) / (\sqrt{m} / \sqrt{2})$, the identity $B(N^2) - 2 B(N) = \sqrt{m} (-X(N) + (\sqrt{2})^{-1} Y(N))$ holds for every $N \in \mathbb{N}$ (the mean terms $m$ and $2 (m / 2)$ cancel identically). Setting $Z(k) = -X(P 2^m + k) + (\sqrt{2})^{-1} Y(P 2^m + k)$, one has
+\begin{equation}\label{eq:84}
+S_{m, P}\left(-\frac{2 u}{\sqrt{m}}, \frac{u}{\sqrt{m}}\right) =
+\frac{1}{2^m} \sum_{k = 0}^{2^m - 1} \exp\bigl(2 \pi i u Z(k)\bigr).
+\end{equation}
+Using the convergence $y^M / M! \to 0$ as $M \to \infty$, choose an integer $M \ge 1$ so large that $2 (3 \pi^2 A^2)^M / M! < \varepsilon / 3$; this implies $(3 \pi^2 u^2)^M / M! < \varepsilon / 3$ and, using $\mathfrak{m}_{2 M} / (2 M)! = 1 / (2^M M!)$,
+\[
+\frac{2 (2 \pi A)^{2 M} (3 / 2)^M \mathfrak{m}_{2 M}}{(2 M)!} = \frac{2 (4 \pi^2 A^2 \cdot 3 / 4)^M}{M!} = \frac{2 (3 \pi^2 A^2)^M}{M!} < \frac{\varepsilon}{3}.
+\]
+Put $C_{\mathrm{poly}} = 1 + \sum_{j = 0}^{2 M} (1 + (2 \pi A)^j) 2^j$ and $\eta = \min\bigl(2^{-(2 M + 1)},\, \varepsilon / (3 C_{\mathrm{poly}})\bigr) > 0$. For each pair $(a, b) \in \{0, \dots, 2 M\}^2$, apply Lemma~\ref{lem:5.3}(2) at $L = m$ with tolerance $\eta$ to obtain $m_{a, b} \ge 64$, and set $m_0 = \max\bigl(64,\, 2^K,\, \max_{0 \le a, b \le 2 M} m_{a, b}\bigr)$. For any $m \ge m_0$, one has $K \le \lfloor \log_2 m \rfloor + 1 \le 2 (a + b + 4)(\lfloor \log_2 m \rfloor + 1)$, so for all $0 \le P < 2^K$ and all $0 \le j \le 2 M$, expanding $Z(k)^j$ by the binomial theorem and applying \eqref{eq:82} gives
+\begin{equation}\label{eq:85}
+\left|\frac{1}{2^m} \sum_{k = 0}^{2^m - 1} Z(k)^j - \nu_j\right| \le 2^j \eta,
+\end{equation}
+where $\nu_{2 \ell} = (3 / 2)^\ell \mathfrak{m}_{2 \ell}$ and $\nu_{2 \ell + 1} = 0$. In particular, at $j = 2 M$, $2^{2 M} \eta \le 1 / 2 \le \nu_{2 M}$ (as $\nu_{2 M} = (3 / 2)^M \mathfrak{m}_{2 M} \ge 1$), so $2^{-m} \sum_{k = 0}^{2^m - 1} Z(k)^{2 M} \le 2 \nu_{2 M}$. Now truncate both \eqref{eq:84} and $\exp(-3 \pi^2 u^2)$ at degree $2 M$ for $|u| \le A$:
+
+\begin{enumerate}
+\item \emph{Empirical Taylor tail:} Set $\mu_j = 2^{-m} \sum_{k < 2^m} Z(k)^j$ and $S_{\mathrm{emp}} = \sum_{j = 0}^{2 M - 1} \frac{(2 \pi i u)^j}{j!} \mu_j$. Averaging \eqref{eq:80} (with $N = 2 M$ and $x = 2 \pi u Z(k)$) over $k < 2^m$ bounds the tail error relative to $S_{\mathrm{emp}}$ by
+\[
+\frac{(2 \pi A)^{2 M}}{(2 M)!}\,(2 \nu_{2 M}) = \frac{2 (3 \pi^2 A^2)^M}{M!} < \frac{\varepsilon}{3}.
+\]
+\item \emph{Moment-matching error:} Comparing $S_{\mathrm{emp}}$ term by term with $S_{\mathrm{gau}} = \sum_{j = 0}^{2 M - 1} ((2 \pi i u)^j / j!) \nu_j$ via~\eqref{eq:85} gives $|S_{\mathrm{emp}} - S_{\mathrm{gau}}| \le \sum_{j = 0}^{2 M - 1} (1 + (2 \pi A)^j) 2^j \eta < C_{\mathrm{poly}} \eta \le \varepsilon / 3$.
+\item \emph{Gaussian Taylor tail:} Because $\nu_{2 \ell + 1} = 0$, each even term simplifies to $(2 \pi i u)^{2 \ell} \nu_{2 \ell} / (2 \ell)! = (-4 \pi^2 u^2)^\ell (3 / 4)^\ell / \ell! = (-3 \pi^2 u^2)^\ell / \ell!$. Thus $S_{\mathrm{gau}} = \sum_{\ell = 0}^{M - 1} (-3 \pi^2 u^2)^\ell / \ell!$, and \eqref{eq:81} with $N = M$ and $y = 3 \pi^2 u^2 \ge 0$ yields $|S_{\mathrm{gau}} - \exp(-3 \pi^2 u^2)| \le (3 \pi^2 A^2)^M / M! < \varepsilon / 3$.
+\end{enumerate}
+Adding the three bounds via the triangle inequality proves \eqref{eq:83}.
+\end{proof}
+
+\subsection{Fourier Inversion on Prefix Blocks and Three-Tier Assembly}\label{subsec:fourier-inv}
+
+For every $m, P \in \mathbb{N}$ and every $t \in \mathbb{Z}$, set $\mathcal{N}_{m, P}(t) = |\{k \in \{0, \dots, 2^m - 1\} : B((P 2^m + k)^2) - 2 B(P 2^m + k) = t\}|$. Orthogonality $\int_{-1 / 2}^{1 / 2} e(d \theta)\,d\theta = \mathbf{1}_{d = 0}$ for $d \in \mathbb{Z}$ gives the exact Fourier representation
+\begin{equation}\label{eq:86}
+\frac{\mathcal{N}_{m, P}(t)}{2^m} = \int_{-1 / 2}^{1 / 2}
+S_{m, P}(-2 \theta, \theta) e(-t \theta)\,d\theta.
+\end{equation}
+\begin{lemma}[Prefix-block local limit law and upper bound]\label{lem:6.2}
+\leavevmode
+\begin{enumerate}
+\item For every integer $K \ge 0$ and real $\varepsilon > 0$, there exists $m_0 \ge 1$ such that for all integers $m \ge m_0$, $0 \le P < 2^K$, and $t \in \mathbb{Z}$,
+\begin{equation}\label{eq:87}
+\left|\frac{\sqrt{m} \, \mathcal{N}_{m, P}(t)}{2^m} -
+\frac{1}{\sqrt{3 \pi}} \exp\left(-\frac{t^2}{3 m}\right)\right| < \varepsilon.
+\end{equation}
+\item With $C_0$ as in Theorem~\ref{thm:1.1}, putting $C_1 = 2 + 2 C_0 > 0$, one has for every integer $m \ge 1$, every $0 \le P < 2^{\lfloor m / 100 \rfloor}$, and every $t \in \mathbb{Z}$,
+\begin{equation}\label{eq:88}
+\mathcal{N}_{m, P}(t) \le \frac{C_1 \, 2^m}{\sqrt{m}}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) With $C_0 > 0$ from Theorem~\ref{thm:1.1}, choose $A = \max(1, 6 (C_0 + 1) / \varepsilon) \ge 1$. Invoke Lemma~\ref{lem:6.1} with parameters $(A, K, \varepsilon / (6 A))$ to obtain $m_1 \ge 1$, choose $m_2 \ge 1$ with $\sqrt{m_2} > 2 A$, and set $m_0 = \max(m_1, m_2 + 1, 100 K + 1)$. Take any $m \ge m_0$, $0 \le P < 2^K$ (noting $K \le \lfloor m / 100 \rfloor$, so $P < 2^{\lfloor m / 100 \rfloor}$), and $t \in \mathbb{Z}$. Put $R = \sqrt{m} / 2 > A$ and $v = t / \sqrt{m}$, and substitute $u = \theta \sqrt{m}$ in~\eqref{eq:86} to obtain
+\begin{equation}\label{eq:89}
+\frac{\sqrt{m} \, \mathcal{N}_{m, P}(t)}{2^m} = \mathrm{Re} \int_{-R}^R F(u)\,du, \qquad
+F(u) = S_{m, P}\left(-\frac{2 u}{\sqrt{m}}, \frac{u}{\sqrt{m}}\right) e(-v u).
+\end{equation}
+Set $G(u) = \exp(-3 \pi^2 u^2)\,e(-v u) = \exp(-3 \pi^2 u^2 - 2 \pi i v u)$, and compare $\int_{-R}^R F(u)\,du$ with $\int_{-\infty}^\infty G(u)\,du$. Applying the standard Gaussian integral $\int_{\mathbb{R}} e^{-c u^2 + b u}\,du = \sqrt{\pi / c}\,e^{b^2 / (4 c)}$ for $c = 3 \pi^2 > 0$ and $b = -2 \pi i v$ gives
+\begin{equation}\label{eq:90}
+\begin{aligned}
+\int_{-\infty}^\infty G(u)\,du &= \sqrt{\frac{\pi}{3 \pi^2}}
+\exp\left(\frac{(-2 \pi i v)^2}{12 \pi^2}\right) \\
+&= \frac{1}{\sqrt{3 \pi}} \exp\left(-\frac{v^2}{3}\right) =
+\frac{1}{\sqrt{3 \pi}} \exp\left(-\frac{t^2}{3 m}\right).
+\end{aligned}
+\end{equation}
+Split the difference into three pieces, all estimated completely independently of $t \in \mathbb{Z}$ (using $|e(-v u)| = 1$):
+
+\begin{itemize}
+\item \emph{Central interval $[-A, A]$:} By Lemma~\ref{lem:6.1}, $|F(u) - G(u)| < \varepsilon / (6 A)$ on $[-A, A]$, so $|\int_{-A}^A (F(u) - G(u))\,du| \le 2 A \cdot \varepsilon / (6 A) = \varepsilon / 3$.
+\item \emph{Outer empirical tail $A \le |u| \le R$:} Here $\theta = u / \sqrt{m} \in [-1 / 2, 1 / 2]$ and $m \theta^2 = u^2$, so Theorem~\ref{thm:1.1} yields $|F(u)| \le C_0 / (1 + u^2)^2 \le C_0 / u^2$ (since $(1 + u^2)^2 \ge u^2$). Integrating over $[-R, -A]$ and $[A, R]$ via $\int_A^R u^{-2}\,du = A^{-1} - R^{-1} \le A^{-1}$ yields $|\int_{-R}^R F(u)\,du - \int_{-A}^A F(u)\,du| \le 2 C_0 / A$.
+\item \emph{Outer Gaussian tail $|u| \ge A$:} For all $u \ne 0$, since $3 \pi^2 > 1$, one has $|G(u)| = \exp(-3 \pi^2 u^2) \le (1 + 3 \pi^2 u^2)^{-1} \le (3 \pi^2 u^2)^{-1} < u^{-2}$. Hence for every $T > A$, $|\int_{-T}^T G(u)\,du - \int_{-A}^A G(u)\,du| \le 2 (3 \pi^2 A)^{-1} \le 2 / A$, so letting $T \to \infty$ yields $\bigl|\int_{-\infty}^\infty G(u)\,du - \int_{-A}^A G(u)\,du\bigr| \le 2 / A$.
+\end{itemize}
+Since $2 (C_0 + 1) / A \le \varepsilon / 3$, taking real parts in~\eqref{eq:89} and~\eqref{eq:90} gives total error at most $\varepsilon / 3 + 2 (C_0 + 1) / A \le 2 \varepsilon / 3 < \varepsilon$, proving \eqref{eq:87}.
+
+(2) Making the same substitution $u = \theta \sqrt{m}$ in~\eqref{eq:86} for any $m \ge 1$ and $P < 2^{\lfloor m / 100 \rfloor}$, apply $|F(u)| \le 1$ on $|u| \le \min(1, R)$ (integral at most $2$) and $|F(u)| \le C_0 / (1 + u^2)^2 \le C_0 / u^2$ on $1 \le |u| \le R$ (integral at most $2 C_0$). This gives $\sqrt{m} \, \mathcal{N}_{m, P}(t) / 2^m \le 2 + 2 C_0 = C_1$, proving \eqref{eq:88}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.3}]
+Fix $\varepsilon > 0$. With $C_1 > 0$ from Lemma~\ref{lem:6.2}(2), choose an integer $K \ge 1$ such that $K > 16 (2 C_1 + 4) / \varepsilon$, set $\eta = \varepsilon / (16 (1 + \sqrt{\log 2})) > 0$, and apply Lemma~\ref{lem:6.2}(1) with prefix parameter $K + 1$ and tolerance $\eta$ to obtain $m_0 \ge 1$. Choose integers $M_1 > 64 (K + 4) / \varepsilon$ and $M_2 > 64 \cdot 103 \cdot 16^4 / \varepsilon$, and set $M_{\min} = \max(m_0 + K + 20400, 2 K + 32, M_1, M_2)$. Let $n \ge 2^{M_{\min}}$ and let $t \in \mathbb{Z}$ be arbitrary.
+
+Set $M = \lfloor \log_2(n + 1) \rfloor \ge M_{\min} \ge 20400$ and $L = (\log n) / (\log 2)$, so $2^{M - 1} \le n < n + 1 < 2^{M + 1}$ and $M - 1 \le L \le M + 1$. Note the two exact identities
+\begin{equation}\label{eq:91}
+\sqrt{\log 2} \cdot \frac{1}{\sqrt{3 \pi}} = G_2, \qquad
+\exp\left(-\frac{(\log 2) t^2}{3 \log n}\right) = \exp\left(-\frac{t^2}{3 L}\right) = g_t \in (0, 1],
+\end{equation}
+with $G_2 \le 1$. By \eqref{eq:23} applied to the indicator $\mathbf{1}(k) = \mathbf{1}_{B(k^2) - 2 B(k) = t}$ and $\mathcal{B} = \mathcal{B}(M + 1, n + 1)$, one has $p_t(n) = \sum_{m \in \mathcal{B}} \mathcal{N}_{m, P(n + 1, m)}(t) - \mathbf{1}(0)$. Partition $\mathcal{B}$ into three disjoint tiers:
+\begin{equation}\label{eq:92}
+\begin{aligned}
+E_1 &= \{m \in \mathcal{B} : m \ge M - K\}, \\
+E_2 &= \{m \in \mathcal{B} : M - \lfloor M / 102 \rfloor \le m < M - K\}, \\
+E_3 &= \{m \in \mathcal{B} : m < M - \lfloor M / 102 \rfloor\}.
+\end{aligned}
+\end{equation}
+Set $c_n = (\sqrt{\log n}) / n$, noting $\sqrt{\log n} = \sqrt{L \log 2} \le 2 \sqrt{M}$.
+
+\begin{itemize}
+\item \emph{Tier 1 (main blocks $m \in E_1$).} Every $m \in E_1$ satisfies $m \ge m_0$, $P(n + 1, m) < 2^{K + 1}$, and $|L - m| \le K + 2 \le K + 4$. Thus \eqref{eq:87} estimates $\sqrt{m} \, \mathcal{N}_{m, P(n + 1, m)}(t) / 2^m$ by $(3 \pi)^{-1/2} \exp(-t^2 / (3 m))$ up to error $\eta$. Multiplying by $\sqrt{\log n} / \sqrt{m} = \sqrt{\log 2} \cdot \sqrt{L / m}$ converts the factor into $G_2 \exp(-t^2 / (3 m))$ up to relative scaling error $|\sqrt{L / m} - 1| \le |L - m| / m \le 2 (K + 4) / M$. Moreover, the Gaussian profile varies uniformly slowly across $t \in \mathbb{Z}$: for all $\alpha, \beta > 0$ and $s = t^2 / 3 \ge 0$, using $1 - e^{-x} \le x$ and $x e^{-x} \le 1$ for $x \ge 0$,
+\begin{equation}\label{eq:93}
+\bigl|e^{-s / \alpha} - e^{-s / \beta}\bigr| \le
+\frac{|\alpha - \beta|}{\min(\alpha, \beta)},
+\end{equation}
+
+which gives $|\exp(-t^2 / (3 m)) - g_t| \le 2 (K + 4) / M$ for every $t \in \mathbb{Z}$ without any restriction on the magnitude of $t$. Since $M \ge M_1 > 64 (K + 4) / \varepsilon$, the total per-block discrepancy is less than $\varepsilon / 4$, and summing over $m \in E_1$ (using $n^{-1} \sum_{m \in E_1} 2^m \le (n + 1) / n \le 2$) yields $|c_n \sum_{m \in E_1} \mathcal{N}_{m, P(n + 1, m)}(t) - (n^{-1} \sum_{m \in E_1} 2^m) G_2 g_t| < \varepsilon / 2$. Furthermore, $|n^{-1} \sum_{m \in E_1} 2^m - 1| \le 4 \cdot 2^{-K}$, so replacing $n^{-1} \sum_{m \in E_1} 2^m$ by $1$ costs at most $4 \cdot 2^{-K}$ (since $G_2 g_t \le 1$).
+\item \emph{Tier 2 (intermediate blocks $m \in E_2$).} For every $m \in E_2$, since $M \ge 20400$ and $m \ge M - \lfloor M / 102 \rfloor$, one has $M + 1 - m \le \lfloor M / 102 \rfloor + 1 \le \lfloor m / 100 \rfloor$, hence $P(n + 1, m) < 2^{\lfloor m / 100 \rfloor}$ by~\eqref{eq:24}, and also $\sqrt{m} \ge \sqrt{M} / 2$. Lemma~\ref{lem:6.2}(2) therefore gives $\mathcal{N}_{m, P(n + 1, m)}(t) \le 2 C_1 \cdot 2^m / \sqrt{M}$ for every $m \in E_2$. Notice that the factor $1 / \sqrt{M}$ cancels $\sqrt{\log n} \le 2 \sqrt{M}$, and summing $2^m$ over $m < M - K$ gives $\sum_{m \in E_2} 2^m \le 2^{M - K} \le 2 n \cdot 2^{-K}$, whence $c_n \sum_{m \in E_2} \mathcal{N}_{m, P(n + 1, m)}(t) \le 8 C_1 \cdot 2^{-K}$. Together with the mass-replacement error $4 \cdot 2^{-K}$, and using $2^K > K > 16 (2 C_1 + 4) / \varepsilon$, the combined contribution is at most $4 (2 C_1 + 4) 2^{-K} < \varepsilon / 4 < 3 \varepsilon / 8$.
+\item \emph{Tier 3 (small tail blocks $m \in E_3$ and $k = 0$).} Put $q = \lfloor M / 102 \rfloor \ge 200$. Bounding $\mathcal{N}_{m, P(n + 1, m)}(t) \le 2^m$ trivially and $|\mathbf{1}(0)| \le 1$ gives $1 + \sum_{m \in E_3} \mathcal{N}_{m, P(n + 1, m)}(t) \le 2 \cdot 2^{M - q}$, and dividing by $n \ge 2^{M - 1}$ gives $n^{-1}\bigl(1 + \sum_{m \in E_3} \mathcal{N}_{m, P(n + 1, m)}(t)\bigr) \le 4 \cdot 2^{-q}$. Using the elementary inequality $i^2 \le 16^4 \cdot 2^i$ for all $i \in \mathbb{N}$ (which gives $2^{-q} \le 16^4 / q^2$), together with $\sqrt{\log n} \le 2 \sqrt{M}$, $M \le 103 q$, and $\sqrt{M} \le q$ (as $q \ge 103$), this tier is bounded by
+\[
+\frac{8 q \cdot 16^4}{q^2} = \frac{8 \cdot 16^4}{q} \le \frac{8 \cdot 103 \cdot 16^4}{M} \le \frac{8 \cdot 103 \cdot 16^4}{M_2} < \frac{\varepsilon}{8}.
+\]
+\end{itemize}
+Summing the four error pieces gives $|c_n p_t(n) - G_2 g_t| < \varepsilon / 2 + 3 \varepsilon / 8 + \varepsilon / 8 = \varepsilon$ for every $n \ge 2^{M_{\min}}$ and every $t \in \mathbb{Z}$, completing the proof of Theorem~\ref{thm:1.3}.
+\end{proof}
+
+\section{Proofs of Theorems~
+ef{thm:1.4},
+ef{thm:1.5},
+ef{thm:1.6},
+ef{thm:1.7}, and~
+ef{thm:1.8}}\label{sec:conseq}
+
+\subsection{Resolution of Melfi's Conjecture 3 at $k = 2$, Global Bounds, and Disproof of A083567}\label{subsec:proofs-14-16}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.4}]
+For every $n \in \mathbb{N}$, $p_0(n) = p(n)$, and for every $n \ge 2$ one has the identity $p(n) / (n / \sqrt{\log n}) = (\sqrt{\log n} / n)\,p_0(n)$ and $\exp(0) = 1$. Specializing Theorem~\ref{thm:1.3} to $t = 0$ gives $p(n) / (n / \sqrt{\log n}) \to G_2 = \sqrt{(\log 2) / (3 \pi)}$ as $n \to \infty$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.5}]
+Direct inspection of the binary expansions of $k$ and $k^2$ for $1 \le k \le 20$ (where $k < 32$ and $k^2 \le 400 < 512$, so $B(k) = \sum_{j = 0}^4 b_j(k)$ and $B(k^2) = \sum_{j = 0}^8 b_j(k^2)$) confirms that $2 B(k) \ne B(k^2)$ for every $1 \le k \le 20$: for powers of $2$ ($k = 1, 2, 4, 8, 16$) one has $2 B(k) = 2 \ne 1 = B(k^2)$; for weight-$2$ values $k \in \{3, 5, 6, 9, 10, 12, 17, 18, 20\}$ one has $B(k^2) \in \{2, 3\} \ne 4$; for weight-$3$ values $k \in \{7, 11, 13, 14, 19\}$ one has $B(k^2) \in \{3, 4, 5\} \ne 6$; and for $k = 15$ one has $2 B(15) = 8 \ne 4 = B(225)$. Thus $p(n) = 0$ for all $0 \le n \le 20$. At $k = 21$, $B(21) = B(16 + 4 + 1) = 3$ and $21^2 = 441 = 256 + 128 + 32 + 16 + 8 + 1$ has $B(441) = 6 = 2 B(21)$, so $p(21) = 1$.
+
+For every $n \ge 21$, $p(n) \ge p(21) = 1$, so the ratio $r(n) = p(n) / (n / \sqrt{\log n})$ satisfies $r(n) > 0$. Since $G_2 > 0$, Theorem~\ref{thm:1.4} provides an integer $N_1$ such that $|r(n) - G_2| < G_2 / 2$, and therefore $G_2 / 2 \le r(n) \le 2 G_2$, for all $n \ge N_1$. Setting $N_0 = \max(21, N_1)$, define
+\[
+\begin{aligned}
+c_1 &= \min\bigl(\{G_2 / 2\} \cup \{r(n) : 21 \le n \le N_0\}\bigr), \\
+c_2 &= \max\bigl(\{2 G_2\} \cup \{r(n) : 21 \le n \le N_0\}\bigr).
+\end{aligned}
+\] As a minimum of finitely many strictly positive real numbers, $c_1 > 0$; clearly $c_1 \le G_2 / 2 \le 2 G_2 \le c_2$; and $c_1 \le r(n) \le c_2$ holds for all $21 \le n \le N_0$ by definition and for all $n > N_0$ by $G_2 / 2 \le r(n) \le 2 G_2$. Multiplying by $n / \sqrt{\log n} > 0$ yields \eqref{eq:16}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.6}]
+For every $n \ge 2$, $\log n > 0$ and the algebraic identity
+\begin{equation}\label{eq:94}
+\frac{p(n)}{n / \log n} = \frac{p(n)}{n / \sqrt{\log n}} \cdot \sqrt{\log n}
+\end{equation}
+holds. Given any $B \in \mathbb{R}$, set $K = \max(1, 2 \max(0, B) / G_2) > 0$. By Theorem~\ref{thm:1.4}, $p(n) / (n / \sqrt{\log n}) \ge G_2 / 2$ for all sufficiently large $n$, while $\sqrt{\log n} \ge K$ for all $n \ge \lceil \exp(K^2) \rceil$. Hence by~\eqref{eq:94}, $p(n) / (n / \log n) \ge (G_2 / 2) K \ge \max(0, B) \ge B$ for all sufficiently large $n$, proving \eqref{eq:17}. Finally, if $p(n) / (n / \log n) \to c$ held for some $c \in \mathbb{R}$, then eventually $p(n) / (n / \log n) < c + 1$, contradicting \eqref{eq:17} at $B = c + 1$. Thus no real limit $c$ exists, and in particular Giuseppe Melfi's 2003 conjecture \eqref{eq:4} in~\cite{Melfi2003} is false.
+\end{proof}
+
+\subsection{Phase Transition for Linear Hamming-Weight Relations}\label{subsec:proof-17}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.7}]
+Let $p, q, t \in \mathbb{Z}$ with $p \ne 0$ or $q \ne 0$.
+
+\begin{enumerate}
+\item \emph{Suppose $p = 2 q$ and $q \mid t$.} Since $(p, q) \ne (0, 0)$ and $p = 2 q$, one has $q \ne 0$. Write $t = q u$ with $u \in \mathbb{Z}$. For every $k \in \mathbb{N}$, cancelling the nonzero factor $q$ shows that $2 q B(k) = q B(k^2) + q u$ is equivalent to $B(k^2) - 2 B(k) = -u$, so $N_{p, q, t}(n) = p_{-u}(n)$ for every $n \in \mathbb{N}$. For every fixed $u \in \mathbb{Z}$, $\exp(-(\log 2)(-u)^2 / (3 \log n)) \to e^0 = 1$ as $n \to \infty$, so Theorem~\ref{thm:1.3} at shift $-u$ implies $N_{p, q, t}(n) / (n / \sqrt{\log n}) = (\sqrt{\log n} / n) p_{-u}(n) \to G_2$.
+\item \emph{Suppose $p = 2 q$ and $q \nmid t$.} If $k$ satisfied $2 q B(k) = q B(k^2) + t$, then $t = q (2 B(k) - B(k^2))$ would be divisible by $q$, a contradiction. Hence $N_{p, q, t}(n) = 0$ for all $n \in \mathbb{N}$.
+\item \emph{Suppose $p \ne 2 q$, and let $R \in \mathbb{N}$.} Since $p - 2 q$ is a nonzero integer, $|p - 2 q| \ge 1$. Put $m = R + 1 \ge 1$. For every $n \ge 4$ with $L = (\log n) / (\log 2) > 0$, let $X(k) = (B(k) - L / 2) / (\sqrt{L} / 2)$ and $Y(k) = (B(k^2) - L) / (\sqrt{L} / \sqrt{2})$. Substituting $B(k) = L / 2 + (\sqrt{L} / 2) X(k)$ and $B(k^2) = L + (\sqrt{L} / \sqrt{2}) Y(k)$ into any solution $k \in \{1, \dots, n\}$ of $p B(k) = q B(k^2) + t$ yields
+\begin{equation}\label{eq:95}
+\frac{p - 2 q}{2} L - t = -\frac{p}{2} \sqrt{L} X(k) + \frac{q}{\sqrt{2}} \sqrt{L} Y(k).
+\end{equation}
+
+For all $n$ large enough that $L \ge 4 (|t| + 1)$, the left-hand side of~\eqref{eq:95} has absolute value at least $\frac{1}{2} |p - 2 q| L - |t| \ge L / 2 - L / 4 = L / 4$; dividing by $\sqrt{L}$ shows that every solution $k \in \{1, \dots, n\}$ satisfies
+\begin{equation}\label{eq:96}
+\frac{\sqrt{L}}{4} \le C_{p, q} \bigl(|X(k)| + |Y(k)|\bigr), \qquad
+C_{p, q} = |p| + |q| + 1.
+\end{equation}
+
+By \eqref{eq:96}, either $|X(k)| \ge \sqrt{L} / (8 C_{p, q})$ or $|Y(k)| \ge \sqrt{L} / (8 C_{p, q})$, and raising to the even power $2 m$ yields the Markov indicator inequality
+\begin{equation}\label{eq:97}
+\left(\frac{L}{64 C_{p, q}^2}\right)^m \le X(k)^{2 m} + Y(k)^{2 m}
+\end{equation}
+
+for every $k \in \{1, \dots, n\}$ with $p B(k) = q B(k^2) + t$. Summing \eqref{eq:97} over all such $k$, extending the right-hand side to all $1 \le k \le n$ (since $X(k)^{2 m}, Y(k)^{2 m} \ge 0$), and dividing by $n$ gives
+\begin{equation}\label{eq:98}
+\frac{N_{p, q, t}(n)}{n} \le
+\frac{(8 C_{p, q})^{2 m} \bigl(\mu_{2 m, 0}(n) + \mu_{0, 2 m}(n)\bigr)}{L^m}.
+\end{equation}
+
+By Theorem~\ref{thm:1.2} applied to $(2 m, 0)$ and $(0, 2 m)$, both $\mu_{2 m, 0}(n)$ and $\mu_{0, 2 m}(n)$ converge to $\mathfrak{m}_{2 m}$, so for all sufficiently large $n$ one has $\mu_{2 m, 0}(n) + \mu_{0, 2 m}(n) \le 2 \mathfrak{m}_{2 m} + 2$. Multiplying \eqref{eq:98} by $(\log n)^R$ and recalling $L^m = (\log n)^{R + 1} / (\log 2)^{R + 1}$ yields
+\begin{equation}\label{eq:99}
+0 \le \frac{N_{p, q, t}(n)}{n / (\log n)^R} \le
+\frac{(8 C_{p, q})^{2 (R + 1)} (2 \mathfrak{m}_{2 (R + 1)} + 2) (\log 2)^{R + 1}}{\log n} \to 0
+\end{equation}
+
+as $n \to \infty$, proving \eqref{eq:18}.\qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{Quantitative Residue-Class Equidistribution Modulo $d$}\label{subsec:proof-18}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.8}]
+Fix $d \ge 1$ and $a \in \mathbb{Z}$, and let $C_0 > 0$ be the constant of Theorem~\ref{thm:1.1}. First estimate the modular count on a single prefix block $\{P 2^m + k : 0 \le k < 2^m\}$ with $m \ge 1$ and $0 \le P < 2^{\lfloor m / 100 \rfloor}$: set $\mathcal{M}_{m, P}(d, a) = |\{0 \le k < 2^m : B((P 2^m + k)^2) - 2 B(P 2^m + k) \equiv a \pmod{d}\}|$. By finite Fourier orthogonality on $\mathbb{Z} / d \mathbb{Z}$, namely $d^{-1} \sum_{j = 0}^{d - 1} e(j z / d) = \mathbf{1}_{d \mid z}$ for every $z \in \mathbb{Z}$,
+\begin{equation}\label{eq:100}
+\frac{\mathcal{M}_{m, P}(d, a)}{2^m} - \frac{1}{d} =
+\frac{1}{d} \sum_{j = 1}^{d - 1} e\left(-\frac{j a}{d}\right)
+S_{m, P}\left(-\frac{2 j}{d}, \frac{j}{d}\right).
+\end{equation}
+(When $d = 1$, the sum is empty and the left-hand side is $0$.) For each $1 \le j \le d - 1$, reduce $j / d$ into $[-1 / 2, 1 / 2]$ by putting $\theta_j = j / d$ if $2 j \le d$ and $\theta_j = j / d - 1$ if $2 j > d$. By $1$-periodicity of $x \mapsto e(N x)$ for $N \in \mathbb{Z}$, $S_{m, P}(-2 j / d, j / d) = S_{m, P}(-2 \theta_j, \theta_j)$; moreover $\theta_j \in [-1 / 2, 1 / 2]$ and $|\theta_j| = \min(j, d - j) / d \ge 1 / d$. Applying Theorem~\ref{thm:1.1} at $(-2 \theta_j, \theta_j)$ yields
+\begin{equation}\label{eq:101}
+\left|S_{m, P}\left(-\frac{2 j}{d}, \frac{j}{d}\right)\right| \le
+\frac{C_0}{(1 + m \theta_j^2)^2} \le \frac{C_0}{(m / d^2)^2} = \frac{C_0 d^4}{m^2}.
+\end{equation}
+Averaging over the $d - 1 < d$ nonzero terms in~\eqref{eq:100} gives
+\begin{equation}\label{eq:102}
+\left|\mathcal{M}_{m, P}(d, a) - \frac{2^m}{d}\right| \le \frac{C_0 d^4 \, 2^m}{m^2}
+\end{equation}
+for every $m \ge 1$ and $0 \le P < 2^{\lfloor m / 100 \rfloor}$.
+
+Now define the explicit positive constant $C = 32 C_0 d^4 + 20400^2 + 24 \cdot 103^2 \cdot 16^4$, and take any integer $n \ge 2$. Put $M = \lfloor \log_2(n + 1) \rfloor$.
+
+\begin{itemize}
+\item \emph{Case 1: $M < 20400$.} Both $M_{d, a}(n) / n$ and $1 / d$ lie in $[0, 1]$, so $|M_{d, a}(n) / n - 1 / d| \le 1$. Meanwhile $n < n + 1 < 2^{M + 1} \le 2^{20400}$, whence $0 < \log n \le 20400 \log 2 \le 20400$ and $(\log n)^2 \le 20400^2 \le C$, giving $|M_{d, a}(n) / n - 1 / d| \le 1 \le C / (\log n)^2$.
+\item \emph{Case 2: $M \ge 20400$.} Then $n \ge 2^{M - 1} \ge 4$, $0 < \log n \le (M + 1) \log 2 \le 2 M$ (so $(\log n)^2 \le 4 M^2$), and~\eqref{eq:23} gives
+\begin{equation}\label{eq:103}
+\begin{aligned}
+\frac{M_{d, a}(n)}{n} - \frac{1}{d} &= \frac{1}{n} \sum_{m \in \mathcal{B}(M + 1, n + 1)}
+\left(\mathcal{M}_{m, P(n + 1, m)}(d, a) - \frac{2^m}{d}\right) \\
+&\quad - \frac{1}{n}\left(\mathbf{1}_{d \mid a} - \frac{1}{d}\right),
+\end{aligned}
+\end{equation}
+
+using $\sum_{m \in \mathcal{B}(M + 1, n + 1)} 2^m = n + 1$. Split $\mathcal{B}(M + 1, n + 1)$ into $E_1 = \{m : m \ge M - \lfloor M / 102 \rfloor\}$ and $E_2 = \{m : m < M - \lfloor M / 102 \rfloor\}$:
+\begin{enumerate}
+\item For each $m \in E_1$, $m \ge M / 2$ (so $m^{-2} \le 4 M^{-2}$) and $P(n + 1, m) < 2^{\lfloor m / 100 \rfloor}$, so \eqref{eq:102} bounds the $m$-th error by $4 C_0 d^4 \cdot 2^m / M^2$; summing over $E_1$ with $n^{-1} \sum_{m \in E_1} 2^m \le 2$ gives at most $8 C_0 d^4 / M^2$.
+\item Put $q = \lfloor M / 102 \rfloor \ge 200$. For every $m \in E_2$ one has the trivial bound $|\mathcal{M}_{m, P(n + 1, m)}(d, a) - 2^m / d| \le 2^m$, together with $|\mathbf{1}_{d \mid a} - 1 / d| \le 1$, so the combined $E_2$ and $k = 0$ contribution is at most
+\[
+\frac{2^{M - q} + 1}{n} \le 4 \cdot 2^{-q} \le \frac{4 \cdot 16^4}{q^2} \le \frac{6 \cdot 103^2 \cdot 16^4}{M^2}
+\]
+by $q^2 \le 16^4 \cdot 2^q$ and $M \le 103 q$.
+\end{enumerate}
+\end{itemize}
+Adding both bounds and applying $M^{-2} \le 4 (\log n)^{-2}$ gives $|M_{d, a}(n) / n - 1 / d| \le (32 C_0 d^4 + 24 \cdot 103^2 \cdot 16^4) / (\log n)^2 \le C / (\log n)^2$.
+
+This proves \eqref{eq:19} for all $n \ge 2$, and since $(\log n)^2 \to +\infty$ as $n \to \infty$, $\lim_{n \to \infty} M_{d, a}(n) / n = 1 / d$ follows immediately.
+\end{proof}
+
+\section{Numerical Verification and Formalization Summary}\label{sec:num}
+
+\subsection{Exact numerical data up to $n = 2^{20}$}\label{subsec:tables}
+
+To illustrate the convergence in Theorems~\ref{thm:1.3}, \ref{thm:1.4}, \ref{thm:1.6}, \ref{thm:1.7}, and~\ref{thm:1.8} at finite scales, Tables~\ref{tab:dyadic}--\ref{tab:mod} record exact counts computed over $1 \le k \le 2^{20} = 1048576$. Recall $G_2 = \sqrt{(\log 2) / (3 \pi)} \approx 0.271192$.
+
+In Table~\ref{tab:dyadic}, the normalized ratio $p(n) \sqrt{\log n} / n$ stays close to $G_2$ across $2^8 \le n \le 2^{20}$ and decreases slowly from its peak near $m = 14$ toward $G_2$ (with an expected $O((\log n)^{-1/2})$ convergence rate from discrete carry and boundary terms), whereas the logarithmic ratio $p(n) (\log n) / n$ grows steadily from $0.324913$ at $n = 2^6$ to $1.143469$ at $n = 2^{20}$, reflecting the $\sqrt{\log n}$ divergence of Theorem~\ref{thm:1.6}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact values of $p(n) = |\{1 \le k \le n : 2 B(k) = B(k^2)\}|$ at even dyadic thresholds $n = 2^m$, compared with the asymptotic scale $G_2 n / \sqrt{\log n}$ of Theorem~\ref{thm:1.4} and the diverging logarithmic normalization of Theorem~\ref{thm:1.6}.}\label{tab:dyadic}
+{\setlength{\tabcolsep}{3.8pt}%
+\begin{tabular}{rrrrrr}
+\toprule
+$m$ & $n = 2^m$ & $p(n)$ & $p(n)\sqrt{\log n}/n$ & $p(n)/(G_2 n/\sqrt{\log n})$ & $p(n)(\log n)/n$ \\
+\midrule
+4 & 16 & 0 & 0.000000 & 0.000000 & 0.000000 \\
+6 & 64 & 5 & 0.159323 & 0.587491 & 0.324913 \\
+8 & 256 & 29 & 0.266757 & 0.983645 & 0.628165 \\
+10 & 1024 & 123 & 0.316009 & 1.165261 & 0.832591 \\
+12 & 4096 & 453 & 0.318868 & 1.175803 & 0.919529 \\
+14 & 16384 & 1691 & 0.321506 & 1.185527 & 1.001815 \\
+16 & 65536 & 6291 & 0.319363 & 1.177626 & 1.063895 \\
+18 & 262144 & 23244 & 0.313173 & 1.154799 & 1.106154 \\
+20 & 1048576 & 86412 & 0.306833 & 1.131422 & 1.143469 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:shifted} displays the shifted profile $p_t(2^{20})$ across even and central shifts $t \in [-8, 8]$ alongside the Gaussian kernel $G_2 \exp(-(\log 2) t^2 / (3 \log n))$ of Theorem~\ref{thm:1.3}. At $m = 20$ the finite-size positive drift of $B(k^2) - 2 B(k)$ (arising from the $O(1)$ mean offset before dividing by $\sqrt{m} \approx 4.47$) slightly shifts the empirical mode toward $t = -1$, an $O(1 / \sqrt{\log n})$ displacement that vanishes in the uniform limit~\eqref{eq:14}.
+
+\begin{table}[htbp]
+\centering
+\caption{Shifted distribution $p_t(n) = |\{1 \le k \le n : B(k^2) - 2 B(k) = t\}|$ at $n = 2^{20}$ compared with the Gaussian profile of Theorem~\ref{thm:1.3}.}\label{tab:shifted}
+\begin{tabular}{rrrr}
+\toprule
+$t$ & $p_t(2^{20})$ & $(\sqrt{\log n}/n)\,p_t(n)$ & $G_2 \exp(-(\log 2) t^2 / (3 \log n))$ \\
+\midrule
+$-8$ & 37835 & 0.134345 & 0.093332 \\
+$-6$ & 59191 & 0.210176 & 0.148833 \\
+$-4$ & 79782 & 0.283291 & 0.207714 \\
+$-2$ & 92054 & 0.326867 & 0.253746 \\
+$-1$ & 92684 & 0.329104 & 0.266710 \\
+$0$ & 86412 & 0.306833 & 0.271192 \\
+$1$ & 82707 & 0.293677 & 0.266710 \\
+$2$ & 70040 & 0.248700 & 0.253746 \\
+$4$ & 49164 & 0.174572 & 0.207714 \\
+$6$ & 26916 & 0.095574 & 0.148833 \\
+$8$ & 13004 & 0.046175 & 0.093332 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tables~\ref{tab:phase} and~\ref{tab:mod} illustrate the three-regime phase transition of Theorem~\ref{thm:1.7} and the residue-class equidistribution of Theorem~\ref{thm:1.8} at $n = 2^{20}$, with observed discrepancies $\max_a |M_{d, a}(n) / n - 1 / d|$ already of size $O((\log n)^{-2})$ with modest effective constants for $d \in \{2, 3, 4, 5, 7\}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Counts $N_{p, q, t}(2^{20})$ across all three regimes of Theorem~\ref{thm:1.7}.}\label{tab:phase}
+{\setlength{\tabcolsep}{3.6pt}%
+\begin{tabular}{llrr}
+\toprule
+$(p, q, t)$ & Regime in Theorem~\ref{thm:1.7} & $N_{p, q, t}(2^{20})$ & $N_{p, q, t}(n)\sqrt{\log n}/n$ \\
+\midrule
+$(2, 1, 0)$ & Critical divisible ($p = 2 q$, $q \mid t$) & 86412 & 0.306833 \\
+$(4, 2, 0)$ & Critical divisible ($p = 2 q$, $q \mid t$) & 86412 & 0.306833 \\
+$(2, 1, 2)$ & Critical divisible ($p = 2 q$, $q \mid t$) & 92054 & 0.326867 \\
+$(2, 1, -2)$ & Critical divisible ($p = 2 q$, $q \mid t$) & 70040 & 0.248700 \\
+$(4, 2, 1)$ & Critical indivisible ($p = 2 q$, $q \nmid t$) & 0 & 0.000000 \\
+$(1, 1, 0)$ & Off-critical ($p \ne 2 q$, A077436) & 6706 & 0.023812 \\
+$(3, 1, 0)$ & Off-critical ($p \ne 2 q$) & 2939 & 0.010436 \\
+$(3, 2, 0)$ & Off-critical ($p \ne 2 q$) & 28311 & 0.100527 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Residue-class counts $M_{d, a}(n)$ at $n = 2^{20}$ for the congruence $B(k^2) - 2 B(k) \equiv a \pmod{d}$, maximum discrepancy $\Delta_d = \max_a |M_{d, a}(n)/n - 1/d|$, and $(\log n)^2 \Delta_d$ (Theorem~\ref{thm:1.8}).}\label{tab:mod}
+{\small\setlength{\tabcolsep}{4pt}%
+\begin{tabular}{rlrr}
+\toprule
+$d$ & $(M_{d, 0}, \dots, M_{d, d - 1})$ at $n = 2^{20}$ & $\max_a |M_{d, a}/n - 1/d|$ & $(\log n)^2 \max_a$ \\
+\midrule
+2 & $(519601, 528975)$ & 0.004470 & 0.8590 \\
+3 & $(345197, 351011, 352368)$ & 0.004128 & 0.7933 \\
+4 & $(259865, 261258, 259736, 267717)$ & 0.005315 & 1.0214 \\
+5 & $(209717, 209339, 209412, 210618, 209490)$ & 0.000861 & 0.1654 \\
+7 & $(148874, 150476, 149714, 149318,$ & 0.003637 & 0.6989 \\
+  & $\phantom{(}148755, 147829, 153610)$ & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Formalization summary}\label{subsec:lean}
+
+Every definition, intermediate lemma, and main theorem in Sections~\ref{sec:intro}--\ref{sec:conseq} is formalized and mechanically verified in Lean with Mathlib in \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean}{\leandecl{Oeis\allowbreak A083567.\allowbreak lean}} ($8446$ lines, in namespace \leandecl{Oeis\allowbreak A083567}), importing only the single module \leandecl{Mathlib.\allowbreak Analysis.\allowbreak Special\allowbreak Functions.\allowbreak Gaussian.\allowbreak Fourier\allowbreak Transform}. The module contains no unproved assumptions, no custom axioms, and no computational reflection tactics; all eight exported theorems depend exclusively on the standard axioms \leandecl{propext}, \leandecl{Classical.\allowbreak choice}, and \leandecl{Quot.\allowbreak sound}. All eighteen exported declarations in namespace \leandecl{OeisA083567} (ten definitions followed by Theorems~\ref{thm:1.1}--\ref{thm:1.8}), in strictly ascending line order, are as follows:
+
+\begin{itemize}
+\item \emph{Counting functions and Melfi's constant:}
+binary digit sum \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L33}{\leandecl{pop\allowbreak count}} for $B(k)$ in~\eqref{eq:1},
+counting function \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L37}{\leandecl{count\allowbreak Func}} for $p(n)$ in~\eqref{eq:2},
+shifted count \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L41}{\leandecl{shifted\allowbreak Count\allowbreak Func}} for $p_t(n)$ in~\eqref{eq:7},
+linear count \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L46}{\leandecl{linear\allowbreak Count\allowbreak Func}} for $N_{p, q, t}(n)$ in~\eqref{eq:8},
+modular count \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L51}{\leandecl{mod\allowbreak Count\allowbreak Func}} for $M_{d, a}(n)$ in~\eqref{eq:9}, and
+Melfi's constant \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L57}{\leandecl{melfi\allowbreak Const}} for $G_2 = \sqrt{(\log 2)/(3 \pi)}$ in~\eqref{eq:6}.
+\item \emph{Exponential sums and Gaussian moments:}
+additive character \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L61}{\leandecl{unit\allowbreak Char}} for $e(x) = \exp(2 \pi i x)$,
+prefix exponential sum \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L67}{\leandecl{prefix\allowbreak Exp\allowbreak Sum}} for $S_{m, P}(\theta_1, \theta_2)$ in~\eqref{eq:10},
+standard Gaussian moment sequence \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L74}{\leandecl{std\allowbreak Gaussian\allowbreak Moment}} for $\mathfrak{m}_r$, and
+empirical joint moment \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L81}{\leandecl{norm\allowbreak Joint\allowbreak Moment}} for $\mu_{r, s}(n)$ in~\eqref{eq:11}.
+\item \emph{Exponential-sum bound:} the theorem \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L4499}{\leandecl{prefix\allowbreak Exp\allowbreak Sum\_\allowbreak uniform\_\allowbreak bound}} proves the dyadic-prefix estimate~\eqref{eq:12} (Theorem~\ref{thm:1.1}).
+\item \emph{Joint Gaussian moments:} \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L6554}{\leandecl{joint\_\allowbreak gaussian\_\allowbreak moments\_\allowbreak tendsto}} establishes $\mu_{r, s}(n) \to \mathfrak{m}_r \mathfrak{m}_s$ in~\eqref{eq:13} for all $r, s \in \mathbb{N}$ (Theorem~\ref{thm:1.2}).
+\item \emph{Uniform local limit law:} \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L7519}{\leandecl{shifted\allowbreak Count\allowbreak Func\_\allowbreak uniform\_\allowbreak local\_\allowbreak limit}} proves the shifted Gaussian local limit~\eqref{eq:14} uniformly in $t \in \mathbb{Z}$ (Theorem~\ref{thm:1.3}).
+\item \emph{Melfi's Conjecture~3 at $k = 2$:} \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L7798}{\leandecl{count\allowbreak Func\_\allowbreak asymptotic}} deduces $p(n) \sim G_2 n / \sqrt{\log n}$ in~\eqref{eq:15} (Theorem~\ref{thm:1.4}).
+\item \emph{Initial values and global bounds:} \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L7829}{\leandecl{count\allowbreak Func\_\allowbreak initial\_\allowbreak and\_\allowbreak global\_\allowbreak bounds}} proves $p(n) = 0$ for $n \le 20$, $p(21) = 1$, and~\eqref{eq:16} for all $n \ge 21$ (Theorem~\ref{thm:1.5}).
+\item \emph{Disproof of the A083567 conjecture:} the exported theorem \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L7890}{\leandecl{count\allowbreak Func\_\allowbreak div\_\allowbreak n\_\allowbreak div\_\allowbreak log\_\allowbreak tendsto\_\allowbreak at\allowbreak Top\_\allowbreak and\_\allowbreak disproof}} proves the divergence $p(n)/(n/\log n) \to +\infty$ of~\eqref{eq:17} and refutes the A083567 conjecture~\eqref{eq:4} (Theorem~\ref{thm:1.6}).
+\item \emph{Linear phase transition:} \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L8078}{\leandecl{linear\allowbreak Count\allowbreak Func\_\allowbreak phase\_\allowbreak transition}} establishes the full three-regime classification for $N_{p, q, t}(n)$ whenever $(p, q) \ne (0, 0)$, including~\eqref{eq:18} (Theorem~\ref{thm:1.7}).
+\item \emph{Modular equidistribution:} \href{https://github.com/shubhamphal/oeis-a083567/blob/main/OeisA083567.lean#L8392}{\leandecl{mod\allowbreak Count\allowbreak Func\_\allowbreak equi\allowbreak distribution}} establishes the $O_d((\log n)^{-2})$ bound~\eqref{eq:19} modulo every $d \ge 1$ (Theorem~\ref{thm:1.8}).
+\end{itemize}
+
+\FloatBarrier
+
+\begin{thebibliography}{99}
+
+\bibitem{Aloui2023}
+K.~Aloui, D.~Jamet, H.~Kaneko, S.~Kopecki, P.~Popoli, and T.~Stoll, \emph{On the binary digits of $n$ and $n^2$}, Theoret. Comput. Sci. \textbf{939} (2023), 119--139. \url{https://doi.org/10.1016/j.tcs.2022.10.018}
+
+\bibitem{BassilyKatai1995}
+N.~L. Bassily and I.~K\'atai, \emph{Distribution of the values of $q$-additive functions on polynomial sequences}, Acta Math. Hungar. \textbf{68} (1995), no.~4, 353--361. \url{https://doi.org/10.1007/BF01874349}
+
+\bibitem{DrmotaMauduitRivat2009}
+M.~Drmota, C.~Mauduit, and J.~Rivat, \emph{Primes with an average sum of digits}, Compos. Math. \textbf{145} (2009), no.~2, 271--292. \url{https://doi.org/10.1112/S0010437X08003898}
+
+\bibitem{DrmotaMauduitRivat2019}
+M.~Drmota, C.~Mauduit, and J.~Rivat, \emph{Normality along squares}, J. Eur. Math. Soc. (JEMS) \textbf{21} (2019), no.~2, 507--548. \url{https://doi.org/10.4171/JEMS/843}
+
+\bibitem{DrmotaRivat2005}
+M.~Drmota and J.~Rivat, \emph{The sum-of-digits function of squares}, J. Lond. Math. Soc. (2) \textbf{72} (2005), no.~2, 273--292. \url{https://doi.org/10.1112/S0024610705006769}
+
+\bibitem{DrmotaSpiegelhofer2025}
+M.~Drmota and L.~Spiegelhofer, \emph{The joint distribution of binary and ternary digit sums}, preprint (2025), arXiv:2501.00850. \url{https://arxiv.org/abs/2501.00850}
+
+\bibitem{Gelfond1968}
+A.~O. Gelfond, \emph{Sur les nombres qui ont des propri\'et\'es additives et multiplicatives donn\'ees}, Acta Arith. \textbf{13} (1968), no.~3, 259--265. \url{https://doi.org/10.4064/aa-13-3-259-265}
+
+\bibitem{HareLaishramStoll2011a}
+K.~G. Hare, S.~Laishram, and T.~Stoll, \emph{Stolarsky's conjecture and the sum of digits of polynomial values}, Proc. Amer. Math. Soc. \textbf{139} (2011), no.~1, 39--49. \url{https://doi.org/10.1090/S0002-9939-2010-10591-9}
+
+\bibitem{HareLaishramStoll2011b}
+K.~G. Hare, S.~Laishram, and T.~Stoll, \emph{The sum of digits of $n$ and $n^2$}, Int. J. Number Theory \textbf{7} (2011), no.~7, 1737--1752; preprint arXiv:1001.4170. \url{https://arxiv.org/abs/1001.4170}
+
+\bibitem{MadritschStoll2014}
+M.~Madritsch and T.~Stoll, \emph{On simultaneous digital expansions of polynomial values}, Acta Math. Hungar. \textbf{143} (2014), no.~1, 192--200. \url{https://doi.org/10.1007/s10474-014-0394-4}
+
+\bibitem{MauduitRivat2009}
+C.~Mauduit and J.~Rivat, \emph{La somme des chiffres des carr\'es}, Acta Math. \textbf{203} (2009), no.~1, 107--148. \url{https://doi.org/10.1007/s11511-009-0040-0}
+
+\bibitem{Melfi2003}
+G.~Melfi, \emph{Sequence A083567 in the On-Line Encyclopedia of Integer Sequences}, June 13, 2003. \url{https://oeis.org/A083567}
+
+\bibitem{Melfi2004}
+G.~Melfi, \emph{On certain positive integer sequences}, Riv. Mat. Univ. Parma (7) \textbf{3}$^\ast$ (2004), 253--260; preprint arXiv:math/0404555. \url{https://arxiv.org/abs/math/0404555}
+
+\bibitem{Melfi2005}
+G.~Melfi, \emph{On simultaneous binary expansions of $n$ and $n^2$}, J. Number Theory \textbf{111} (2005), no.~2, 248--256. \url{https://doi.org/10.1016/j.jnt.2004.12.009}
+
+\bibitem{Stolarsky1978}
+K.~B. Stolarsky, \emph{The binary digits of a power}, Proc. Amer. Math. Soc. \textbf{71} (1978), no.~1, 1--5. \url{https://doi.org/10.1090/S0002-9939-1978-0495823-5}
+
+\end{thebibliography}
+
+\end{document}

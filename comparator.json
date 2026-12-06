@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA083567.prefixExpSum_uniform_bound",
+    "OeisA083567.joint_gaussian_moments_tendsto",
+    "OeisA083567.shiftedCountFunc_uniform_local_limit",
+    "OeisA083567.countFunc_asymptotic",
+    "OeisA083567.countFunc_initial_and_global_bounds",
+    "OeisA083567.countFunc_div_n_div_log_tendsto_atTop_and_disproof",
+    "OeisA083567.linearCountFunc_phase_transition",
+    "OeisA083567.modCountFunc_equidistribution"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
